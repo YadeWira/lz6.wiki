@@ -6,6 +6,10 @@ The **HC block format** (`lz6_Block_format.md`) is lz6's portable format: byte-a
 
 A zpaq archive can carry its own decoder as a ZPAQL post-processor, which any zpaq (including Matt Mahoney's 7.15) runs without knowing the algorithm. zpaq-std wrote a 431-byte ZPAQL decoder for this format. It decodes all the test vectors identically, at 50-150 MB/s with JIT and ~11 MB/s without. ZPAQL rules out entropy coding, loose bits and knowing how many input bytes remain; this format needs none of them.
 
+## Reference version
+
+Vendor **tag `v1.6.4-pre`** or later. Earlier commits have a crash in the fast encoder on 32-bit Windows: empty hash entries were NULL pointers that the 16 MB distance check let through when the heap sits low. It is fixed in `9614981`, and the block format and 64-bit output are unchanged by the fix.
+
 ## Encoders
 
 | encoder | API | CPU | ratio vs lz4 (Silesia file) |
