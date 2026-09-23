@@ -6,8 +6,8 @@ Its competitors are the fast-decoding compressors in the same space:
 
 | codec | what it is | where lz6 stands |
 |---|---|---|
-| [zstd](https://github.com/facebook/zstd) | LZ77 + FSE/Huffman, the generalist | lz6 wins AIT by 9 points, zstd -19 wins Silesia by 1.4 and decodes ~2x faster |
-| [lizard](https://github.com/inikep/lizard) | LZ5 successor with entropy modes | lz6 is 2.2 points smaller on Silesia (15 on AIT); lizard decodes ~3x faster |
+| [zstd](https://github.com/facebook/zstd) | LZ77 + FSE/Huffman, the generalist | zstd -19 wins Silesia by 1.4 points and decodes ~2x faster; on AIT lz6 wins, mostly through one PRNG file (see Benchmarks) |
+| [lizard](https://github.com/inikep/lizard) | LZ5 successor with entropy modes | lz6 is 2.2 points smaller on Silesia; lizard decodes ~3x faster |
 | [misa77](https://github.com/welcome-to-the-sunny-side/misa77) | write-once/read-many LZ, memcpy-class decode | misa77 decodes ~13x faster at a 16-27 points worse ratio |
 | LZ4 / LZ5 | byte-wise LZ77, no entropy stage | what lz6 replaces: 5-19 points smaller than lz5 HC, 21-29 smaller than lz4 |
 

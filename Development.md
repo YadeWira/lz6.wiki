@@ -28,7 +28,8 @@ These rules come from `bakeoff/TASK.md` and past mistakes:
 3. **Measure against the right baseline.** Build the baseline from `git archive master` and run base and candidate interleaved on a pinned core. This machine is shared: background load moves wall-clock numbers by ±5% and even cycle counts by ±3%. An early baseline in the decode work was taken while 24 compressions ran in the background and looked 2x slower than it was.
 4. **Verify the consequence, not only the fix.** Check what else the change touches. Example: capping FSE precision is a decoder win, but it also changes the encoder's output, so ratio is re-measured on both corpora.
 5. **Portable scalar path.** No SIMD-only code. Compiler builtins go behind `#if defined(__GNUC__)` with a fallback.
-6. **Document dead ends.** `COMPETITORS.md` records the refuted hypotheses (order-1 gate, window cap, matched literals) so they are not retried blind.
+6. **Check the denominator.** Aggregates must use the real file sizes, not sizes rebuilt from a rounded ratio. A 0.00% ratio (lz6 on the PRNG file D) once dropped a whole file from one codec's totals and inflated its AIT lead for weeks. Check that every row of a table sums to the same original size.
+7. **Document dead ends.** `COMPETITORS.md` records the refuted hypotheses (order-1 gate, window cap, matched literals) so they are not retried blind.
 
 ## Format policy
 
