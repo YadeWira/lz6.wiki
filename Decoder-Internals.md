@@ -42,6 +42,8 @@ Measured on Silesia L15, seq v2 (Xeon E5-2697A v4):
 - **Stage A (reading sequences):** ~65%.
 - **Copies:** the rest.
 
+**BMI2.** On x86-64 (GCC/clang) the decode body is compiled twice, the second time with `target("bmi2")`, and picked per call with `__builtin_cpu_supports`. Bit reads are variable-count shifts: they cost 3 uops as `shl/shr %cl` and 1 as `shlx/shrx`. This gives -4..5% cycles. The Huffman decoder did not gain from the same treatment.
+
 The decoder runs at IPC ~2.5 with few branch misses (~10% of cycles), so it is **instruction-bound**: ~310 instructions per sequence including literals and copies. Splitting the sequences into two interleaved bitstreams was measured 6.5% *slower*, because it adds instructions and register pressure. Further gains mean fewer instructions per sequence, not more parallel chains; see [[Roadmap]].
 
 ## Safety
