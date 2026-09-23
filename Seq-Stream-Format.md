@@ -1,6 +1,6 @@
 # Seq Stream Format
 
-This is the byte layout of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The format is a **lab format**: it changes between `-pre` versions (the last break was the repcode merge in v1.6.3-pre).
+This is the byte layout (seq v2, since v1.6.4-pre) of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The format is a **lab format**: it changes between `-pre` versions (the last break was seq v2 in v1.6.4-pre).
 
 Notation:
 - `vlq` is a 255-continuation integer: add bytes while the byte equals 255.
@@ -34,52 +34,37 @@ Notation:
 | 6 | FSE order-1, 16 contexts | `[csize:vlq][L_bits:1][16 × (L_bits:1 + 256×freq:2)][slen:4][x:4 BE][stream]`. Context = previous literal `>> 4` |
 | 3 | FSE order-1, 256 contexts | `[csize:vlq][active bitmap:32][L_bits:1][fallback table][table per active context][slen:4][x:4 BE][stream]`. Context = previous literal; inactive contexts use the fallback table |
 
-## 2. Sequence symbols
+## 2. Sequences (v2, since v1.6.4-pre)
 
 ```
-[sc:4]  [ll rANS stream] [ml rANS stream] [of rANS stream]
+[sc:4]
+[ll table][ml table][of table]
+[bits len:4][8 zero pad bytes][backward bitstream]      (present when sc > 0)
 ```
 
-The three streams each carry `sc` symbols.
+**Table** (one per symbol stream, table ANS as in zstd's FSE): `[log:1][maxSym:1][norm:2 x (maxSym+1)]`. `log` is 5..12 and the normalised counts sum to `2^log`.
+- Spread: position `pos` walks `(pos + (size/2 + size/8 + 3)) & (size-1)`, and symbol `s` fills `norm[s]` positions in order.
+- Decode entry `u`: `x = next[s]++` (`next` starts at `norm[s]`), `nbBits = log - highbit(x)`, `newState = (x << nbBits) - size`.
 
+Alphabets:
 - **ll** (≤ 35): literal-length code. Value = `LL_base[c]` + `LL_extra[c]` extra bits.
 - **ml** (≤ 36): `0` = *no match* (the last sequence carries only literals). Otherwise code `c-1` gives `ML_base[c-1]` + `ML_extra[c-1]` extra bits. Minimum match is 3.
-- **of** (≤ 27): `0..24` = offset bucket `b` (offset in `[2^b, 2^(b+1))`). `25..27` = rep0 / rep1 / rep2.
+- **of** (≤ 27): `0..24` = offset bucket `b` (offset = `2^b` + `b` raw bits). `25..27` = rep0 / rep1 / rep2.
 
 The rep stack starts at `{0,0,0}`:
 - A rep1/rep2 hit moves that entry to the front.
 - A new offset different from rep0 is pushed onto the stack.
 
-## 3. Offset residuals: per-bucket top-8 streams
+**Bitstream.** It is written forward, LSB-first, and read **backward** from its last byte. The highest set bit of the last byte is an end marker. The 8 zero bytes in front keep every 8-byte load in bounds; a valid stream consumes exactly its bits and none of the padding.
 
-This part is a list terminated by `[0][0:4]`:
+The reader first takes the three initial states: ll (`log_ll` bits), of (`log_of`), ml (`log_ml`). Then, for each sequence `n`:
+1. Its symbols are the table entries at the current ll/ml/of states.
+2. If ml ≠ 0 and of < 25: read `of` raw bits (the offset residual).
+3. If ml ≠ 0: read the ml extra bits.
+4. Read the ll extra bits.
+5. If `n` is not the last sequence: update the states in the order ll, ml, of, each as `newState + read(nbBits)`.
 
-```
-[bucket:1][w:4][count:4][data]
-```
-
-- If `w` bit 31 is set, the bucket's symbols are stored raw (`count` bytes).
-- Otherwise `w` is the size of an rANS stream (`maxSym` ≤ 255) carrying `count` symbols.
-
-Each bucket's symbols are consumed in sequence order.
-
-## 4. Offset low bits
-
-```
-[size:4][size bytes]
-```
-
-This is an LSB-first bitstream. A bucket `b ≥ 8` reads `b - 8` low bits:
-
-```
-offset = OF_base[b] + (top8 << max(b-8, 0)) + low
-```
-
-For `b < 8`, the top-8 symbol is the whole residual.
-
-## 5. Extra bits
-
-The rest of the block is an LSB-first bitstream. For each sequence it holds the ll extra bits, then the ml extra bits.
+The encoder writes all of this in exact reverse: it runs from the last sequence to the first, encoding the of, ml and ll symbols, then writing the ll, ml and of extras.
 
 ## Sequence semantics
 

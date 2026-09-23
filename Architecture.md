@@ -24,13 +24,11 @@ The same HC match finders produce a list of *sequences* (`literal length`, `matc
 
 | field | coding |
 |---|---|
-| literal length, match length | log-bucket code (36 symbols) via FSE/rANS + raw extra bits |
-| offset | log2 bucket (25 buckets) or a repcode (rep0/1/2), **folded into one FSE alphabet**. Buckets ≥ 8 split the residual into a *top-8-bits* symbol (one FSE stream per bucket) and raw low bits |
+| literal length, match length | log-bucket code (36 symbols) as table-ANS states + raw extra bits |
+| offset | log2 bucket (25 buckets) or a repcode (rep0/1/2), **folded into one alphabet**; the residual is raw bits |
 | literals | best of raw / Huffman / FSE order-0 / FSE order-1 (16 or 256 contexts), chosen per block |
 
-"FSE" in this codebase is a **range ANS** coder:
-- 32-bit state, lower bound `2^16`, byte-wise renormalisation.
-- Frequencies are normalised to `M = 2^L_bits`, capped at `L_bits = 12` since the decode work.
+Since seq v2 the three sequence symbols are **table ANS** (zstd FSE-style) and share one backward bitstream with all their extra bits. The literal coders ("FSE" order-0/order-1 in this codebase) are **range ANS**: 32-bit state, lower bound `2^16`, byte-wise renormalisation, `L_bits` ≤ 12.
 
 Before LZ parsing, a block may take one of two special paths:
 - **PRNG regeneration**: output of glibc `random()` is detected and stored as its 2-byte seed (AIT file D: 2MB → 7 bytes).
