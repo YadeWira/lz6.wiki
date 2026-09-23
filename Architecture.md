@@ -1,0 +1,61 @@
+# Architecture
+
+lz6 has two compression engines inside one frame format. The frame lets every block pick its own engine.
+
+```
+             ┌──────────────────────────── .lz6 frame ────────────────────────────┐
+ input ──►   │ block 1: seq  │ block 2: light-LZ │ block 3: raw │ block 4: seq ... │
+             └────────────────────────────────────────────────────────────────────┘
+                 LZ6S2: codec chosen per block      LZ6S3: blocks cut at content shifts
+```
+
+## Engine 1: HC frame codec (`--hc`)
+
+This is the LZ5-lineage byte-wise LZ77:
+- 22-bit dictionary (LZ4 has 16 bits).
+- `MINMATCH = 3`.
+- Four offset codewords: 1-byte 10-bit, 2-byte 16-bit, 3-byte 24-bit, and a 1-byte "repeat last offset".
+
+It has no entropy stage. Decode runs at ~1 GB/s. Frame magic `0x184D2206` (LZ4 = `...04`, LZ5 = `...05`). Specified in `lz6_Block_format.md` and `lz6_Frame_format.md`.
+
+## Engine 2: seq (levels 1-15)
+
+The same HC match finders produce a list of *sequences* (`literal length`, `match length`, `offset`). The sequences are entropy-coded:
+
+| field | coding |
+|---|---|
+| literal length, match length | log-bucket code (36 symbols) via FSE/rANS + raw extra bits |
+| offset | log2 bucket (25 buckets) or a repcode (rep0/1/2), **folded into one FSE alphabet**. Buckets ≥ 8 split the residual into a *top-8-bits* symbol (one FSE stream per bucket) and raw low bits |
+| literals | best of raw / Huffman / FSE order-0 / FSE order-1 (16 or 256 contexts), chosen per block |
+
+"FSE" in this codebase is a **range ANS** coder:
+- 32-bit state, lower bound `2^16`, byte-wise renormalisation.
+- Frequencies are normalised to `M = 2^L_bits`, capped at `L_bits = 12` since the decode work.
+
+Before LZ parsing, a block may take one of two special paths:
+- **PRNG regeneration**: output of glibc `random()` is detected and stored as its 2-byte seed (AIT file D: 2MB → 7 bytes).
+- **Byte-plane transform**: interleaved 16/32-bit data (floats, images) is split into 2 or 4 lanes. Each lane is compressed on its own (seq, pure Huffman or raw) when that beats the normal pass.
+
+See [[Seq Stream Format]] for the exact byte layout and [[Decoder Internals]] for how it is decoded fast.
+
+## LZ6S2: per-block codec dispatch
+
+Every block records its codec (seq / light-LZ / raw escape) in the block header, so a frame can mix them. The encoder falls back to the fast LZ codec when seq gains less than 25%, and to raw for incompressible blocks.
+
+## LZ6S3: content segmentation
+
+The CLI reads 256KB windows and cuts a block when the window's order-0 entropy moves ≥ 1.0 bit/byte away from the open segment's profile (minimum segment 4MB). Each segment gets its own literal mode and transform. This recovers part of the per-file advantage inside a single mixed stream, such as a tar: Silesia.tar L15 29.46% → 28.34%.
+
+## Source map
+
+| file | role |
+|---|---|
+| `lib/lz6.c` | fast LZ block encoder + LZ block decoder |
+| `lib/lz6hc.c` | HC match finders (chains, binary tree) and parsers (lazy, price, optimal DP) |
+| `lib/lz6frame.c` | frame layer, per-block dispatch, checksums |
+| `lib/entropy/lz6seq.c` | seq engine: sequence collection, literal modes, transforms, encoder + decoder |
+| `lib/entropy/lz6fse.c` | rANS tables, order-0 and order-1 (context) coders |
+| `lib/entropy/lz6huf.c` | canonical Huffman for literals |
+| `lib/mem.h` | unaligned loads, match counting, wild copies |
+| `programs/` | CLI (`lz6cli.c`, `lz6io.c`), test tools |
+| `bakeoff/` | benchmark and safety harness (see [[Development]]) |
