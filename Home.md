@@ -19,6 +19,7 @@ See [[Benchmarks]] for the measured numbers.
 - [[Architecture]]: the two engines, per-block dispatch (LZ6S2), content segmentation (LZ6S3), transforms
 - [[Seq Stream Format]]: byte-level layout of a seq block
 - [[Decoder Internals]]: how the seq decoder is organised and why
+- [[Portable Profile]]: the frozen byte-aligned HC format, decodable by any zpaq through a ZPAQL post-processor
 - [[Benchmarks]]: lz6 against zstd, lizard, misa77, lz4, lz5
 - [[Development]]: the `bakeoff/` harness, safety gates, corpora, workflow rules
 - [[Roadmap]]: open directions, including format-level options for decode speed
