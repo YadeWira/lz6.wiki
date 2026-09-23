@@ -11,6 +11,7 @@ Full sweep of 2026-09-23 on master `721fa64` (seq v2); the fastlzma2/uf-lzma2/me
 
 | codec | size | ratio | enc MB/s | dec MB/s |
 |---|---:|---:|---:|---:|
+| uf-lzma2 1.1.0 -11 (asm decoder) | 48,483,163 | 22.88% | 1.2 | 118 |
 | uf-lzma2 1.1.0 -10 (asm decoder) | 48,673,262 | 22.97% | 3.3 | 110 |
 | fastlzma2 1.0.1 -10 (C decoder) | 48,673,262 | 22.97% | 3.3 | 81 |
 | zstd 1.5.7 -19 | 52,891,946 | 24.96% | 2.7 | 778 |
@@ -34,6 +35,7 @@ Full sweep of 2026-09-23 on master `721fa64` (seq v2); the fastlzma2/uf-lzma2/me
 | **lz6 -9** | **5,238,723** | **39.88%** | 21.0 | **410** |
 | **lz6 -2** | **5,429,532** | **41.33%** | 94.5 | **436** |
 | **lz6 -1** | **5,557,735** | **42.31%** | 106 | **446** |
+| uf-lzma2 1.1.0 -11 (asm decoder) | 6,914,570 | 52.64% | 2.2 | 65 |
 | uf-lzma2 1.1.0 -10 (asm decoder) | 7,067,576 | 53.80% | 6.2 | 64 |
 | fastlzma2 1.0.1 -10 (C decoder) | 7,067,576 | 53.80% | 6.2 | 47 |
 | zstd 1.5.7 -19 | 7,351,946 | 55.97% | 5.3 | 1,085 |
@@ -54,12 +56,13 @@ Full sweep of 2026-09-23 on master `721fa64` (seq v2); the fastlzma2/uf-lzma2/me
 | uf-lzma2 -10 | 45.50% | 51.87% | 17.78% | 24.78% | 85.52% | 82.53% | 28.53% | 35.97% |
 | xz -9 | 45.92% | 53.34% | 17.76% | 24.72% | 85.84% | 82.38% | 29.71% | 35.87% |
 | zstd -19 | 48.06% | 51.77% | 18.06% | 26.66% | 88.52% | 87.83% | 31.61% | 38.49% |
+| uf-lzma2 -11 | 44.13% | 51.87% | 17.78% | 24.59% | 78.01% | 79.12% | 28.51% | 35.86% |
 
-lz6 wins E and F (byte-plane transform) and is close on G; on A, B, C and H it loses even to zstd -19. Until 2026-09-22 these pages compared lz6's 7-file ratio (then 46.66%) with the other codecs' 8-file totals: a parser bug dropped D from lz6's denominator only (reported by uf-lzma2, fixed in `bakeoff/parse_lzbench.py`).
+lz6 has the best E among the codecs without a per-file parameter search (uf-lzma2 -11's lc/lp/pb search takes it: 78.01%); on F brotli -11 and uf-lzma2 -11 are slightly smaller (within 0.3 points); it is close on G; on A, B, C and H it loses even to zstd -19. Until 2026-09-22 these pages compared lz6's 7-file ratio (then 46.66%) with the other codecs' 8-file totals: a parser bug dropped D from lz6's denominator only (reported by uf-lzma2, fixed in `bakeoff/parse_lzbench.py`).
 
 ## Reading
 
-- **Against LZMA2 (uf-lzma2, fastlzma2).** uf-lzma2 -10 has the best Silesia ratio in the table (22.97%), 3.6 points under lz6 -15, but it decodes at ~110 MB/s: lz6 -15 decodes 4.5x faster. On AIT without D, uf-lzma2 -10 is 1.1 points smaller than lz6 -15. uf-lzma2 and fastlzma2 produce byte-identical streams; the uf-lzma2 row uses Igor Pavlov's assembler LZMA decoder (+36-48% decode over the C decoder in lzbench's fastlzma2 build).
+- **Against LZMA2 (uf-lzma2, fastlzma2).** uf-lzma2 -11 has the best Silesia ratio in the table (22.88%; -10: 22.97%), 3.6 points under lz6 -15, but it decodes at ~110-118 MB/s: lz6 -15 decodes ~4.2x faster. On AIT without D, uf-lzma2 -10 is 1.1 points smaller than lz6 -15. uf-lzma2 and fastlzma2 produce byte-identical streams; the uf-lzma2 row uses Igor Pavlov's assembler LZMA decoder (+36-48% decode over the C decoder in lzbench's fastlzma2 build).
 - **memlz** is a compression-speed codec (~0.9 GB/s both ways on Silesia) with a worse ratio than lz4; it marks the fast end of the field.
 
 - **Against lz4 / lz5**, the codecs lz6 replaces: lz6 -15 is 4.6 points smaller than lz5 HC -15 on Silesia (12.6 on AIT without D), and 21 points smaller than lz4 on Silesia. lz5 HC -15 decodes 1.5-2.4x faster than the seq engine; for that speed class use `--hc`.
