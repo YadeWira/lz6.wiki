@@ -2,7 +2,7 @@
 
 ## Decode speed: the structural gap
 
-After the decoder work, lz6 seq decodes 360-400 MB/s on Silesia (~9-10 cycles/byte). zstd -19 decodes ~790 MB/s and lizard -49 ~1200 MB/s. What is left is mostly in the **format**, not the decoder:
+After the decoder rewrite and seq v2, lz6 seq decodes 440-495 MB/s on Silesia (~7.7 cycles/byte). zstd -19 decodes ~780 MB/s and lizard -49 ~1160 MB/s. Seq v2 already did the first row below (tANS, one bitstream); two interleaved sequence bitstreams were tried and measured 6.5% slower (the decoder is instruction-bound). Remaining ideas:
 
 | idea | what changes | expected effect | ratio risk |
 |---|---|---|---|
