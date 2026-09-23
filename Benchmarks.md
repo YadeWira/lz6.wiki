@@ -77,9 +77,7 @@ Same harness, same machine. lz6 decode MB/s through the v1.6.4-pre work:
 | Silesia -9 | 239 | 356 | **451** |
 | Silesia -2 | 255 | 364 | **446** |
 | Silesia -1 | 260 | 372 | **438** |
-| AIT -15 | 234* | 320 | **405** |
-| AIT -2 | 278* | 389 | **436** |
 
-\* measured without file D (the parser bug above).
+AIT is left out of this table: its v1.6.3-pre numbers were measured without file D (the parser bug above), so they are not comparable with the later columns.
 
 What changed is described in [[Decoder Internals]]. The remaining gap is structural, see [[Roadmap]].
