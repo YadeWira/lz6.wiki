@@ -20,7 +20,7 @@ It has no entropy stage. Decode runs at ~1 GB/s. Frame magic `0x184D2206` (LZ4 =
 
 ## Engine 2: seq (levels 1-15)
 
-The same HC match finders produce a list of *sequences* (`literal length`, `match length`, `offset`). The sequences are entropy-coded:
+The same HC match finders produce a list of *sequences* (`literal length`, `match length`, `offset`). At levels 8-15 the optimal parser chooses them with entropy-aware prices (the cost the seq coder will charge, from a cheap pre-parse's statistics) rather than the HC codeword bytes. The sequences are entropy-coded:
 
 | field | coding |
 |---|---|

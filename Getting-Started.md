@@ -35,16 +35,29 @@ lz6 -b -15 file          # in-memory benchmark
 
 ## Levels
 
-The seq engine and the HC codec share the match-finder table in `lib/lz6common.h`:
+The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level tables. The HC table is the frozen portable profile. The seq ladder is tuned to be strictly monotonic: every level compresses better and slower than the one before it.
 
-| levels | strategy | notes |
-|---|---|---|
-| 1-3 | `fast` | hash chains, few attempts |
-| 4-5 | `price_fast` | cost-aware lazy parsing |
-| 6-10 | `lowest_price` | deeper chains |
-| 11-15 | `optimal_price_bt` | binary-tree finder + optimal (DP) parser |
+| level | parser | Silesia | encode MB/s* |
+|---:|---|---:|---:|
+| 1 | fast | 33.52% | 37 |
+| 2 (default) | fast | 32.00% | 37 |
+| 3 | fast | 32.00% | 33 |
+| 4 | lowest_price | 30.37% | 19 |
+| 5 | lowest_price | 29.59% | 17 |
+| 6 | lowest_price | 29.21% | 16 |
+| 7 | lowest_price | 28.50% | 14 |
+| 8 | optimal, 8 searches | 27.69% | 7.1 |
+| 9 | optimal, 8 searches, full | 27.40% | 5.4 |
+| 10 | optimal, 16 searches | 26.39% | 4.3 |
+| 11 | optimal, 32 searches | 26.18% | 4.0 |
+| 12 | optimal, 64 searches | 25.94% | 3.2 |
+| 13 | optimal, 64 + 1 refinement | 25.78% | 1.6 |
+| 14 | optimal, 64 + 2 refinements | 25.74% | 1.0 |
+| 15 | optimal, 64 + 3 refinements | 25.72% | 0.8 |
 
-Some levels are redundant on some corpora. For example, L6/L7 and L4/L5 are byte-identical on AIT, and L11-L15 span only 0.03 points. [[Benchmarks]] has the full curves.
+\* Single core, on a Silesia subset (dickens, samba, osdb, ooffice, xml).
+
+The optimal levels (8-15) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap level-3 pre-parse; levels 13-15 then re-parse with refined prices.
 
 ## Library API (seq codec)
 
