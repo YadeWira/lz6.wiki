@@ -40,7 +40,7 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 | level | parser | Silesia | encode MB/s* |
 |---:|---|---:|---:|
 | 1 | fast | 33.52% | 37 |
-| 2 (default) | fast | 32.00% | 37 |
+| 2 | fast | 32.00% | 37 |
 | 3 | fast | 32.00% | 33 |
 | 4 | lowest_price | 30.37% | 19 |
 | 5 | lowest_price | 29.59% | 17 |
