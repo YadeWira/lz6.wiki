@@ -39,21 +39,21 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 
 | level | parser | Silesia | encode MB/s* |
 |---:|---|---:|---:|
-| 1 | fast | 33.60% | 106 |
-| 2 | fast | 32.07% | 102 |
-| 3 | fast | 32.03% | 89 |
-| 4 | lowest_price | 30.37% | 27 |
-| 5 | lowest_price | 29.59% | 25 |
-| 6 | lowest_price | 29.21% | 22 |
-| 7 | lowest_price | 28.50% | 17 |
-| 8 | optimal, 8 searches | 27.69% | 8.5 |
-| 9 | optimal, 8 searches, full | 27.40% | 6.0 |
-| 10 | optimal, 16 searches | 26.39% | 4.4 |
-| 11 | optimal, 32 searches | 26.17% | 4.2 |
-| 12 | optimal, 64 searches | 25.93% | 3.4 |
-| 13 | optimal, 64 + 1 refinement | 25.78% | 1.8 |
-| 14 | optimal, 64 + 2 refinements | 25.74% | 1.2 |
-| 15 | optimal, 64 + 3 refinements | 25.72% | 0.9 |
+| 1 | fast | 33.42% | 106 |
+| 2 | fast | 31.85% | 102 |
+| 3 | fast | 31.73% | 89 |
+| 4 | lowest_price | 30.02% | 27 |
+| 5 | lowest_price | 29.25% | 25 |
+| 6 | lowest_price | 28.88% | 22 |
+| 7 | lowest_price | 28.17% | 17 |
+| 8 | optimal, 8 searches | 27.39% | 8.5 |
+| 9 | optimal, 8 searches, full | 27.10% | 6.0 |
+| 10 | optimal, 16 searches | 26.10% | 4.4 |
+| 11 | optimal, 32 searches | 25.89% | 4.2 |
+| 12 | optimal, 64 searches | 25.65% | 3.4 |
+| 13 | optimal, 64 + 1 refinement | 25.49% | 1.8 |
+| 14 | optimal, 64 + 2 refinements | 25.45% | 1.2 |
+| 15 | optimal, 64 + 3 refinements | 25.43% | 0.9 |
 
 \* Single core, on a Silesia subset (dickens, samba, osdb, ooffice, xml), v1.6.6-pre (master). Levels 1-3 were ~40 MB/s in v1.6.5-pre.
 
