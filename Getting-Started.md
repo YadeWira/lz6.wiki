@@ -45,17 +45,17 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 | 4 | lowest_price, 1 candidate | 28.87% | 22 |
 | 5 | lowest_price, 2 candidates | 28.32% | 21 |
 | 6 | lowest_price, 4 candidates | 27.90% | 17 |
-| 7 | lowest_price, 8 candidates | 27.60% | 14 |
-| 8 | optimal, 8 searches | 27.31% | 6.2 |
-| 9 | optimal, 8 searches, full | 27.03% | 6.0 |
-| 10 | optimal, 16 searches | 26.00% | 4.4 |
-| 11 | optimal, 32 searches | 25.79% | 4.2 |
-| 12 | optimal, 64 searches | 25.55% | 3.4 |
-| 13 | optimal, 64 + 1 refinement | 25.48% | 1.8 |
-| 14 | optimal, 64 + 2 refinements | 25.45% | 1.2 |
-| 15 | optimal, 64 + 3 refinements | 25.45% | 0.9 |
+| 7 | lowest_price, 8 candidates | 27.60% | 14.7 |
+| 8 | optimal, 8 searches | 27.31% | 7.1 |
+| 9 | optimal, 8 searches, full | 27.03% | 5.0 |
+| 10 | optimal, 16 searches | 26.00% | 3.6 |
+| 11 | optimal, 32 searches | 25.79% | 3.3 |
+| 12 | optimal, 64 searches | 25.55% | 2.7 |
+| 13 | optimal, 64 + 1 refinement | 25.48% | 1.6 |
+| 14 | optimal, 64 + 2 refinements | 25.45% | 1.1 |
+| 15 | optimal, 64 + 3 refinements | 25.45% | 0.73 |
 
-\* Single core, on a Silesia subset (dickens, samba, osdb, ooffice, xml), master after v1.6.6-pre (L3-L7 retuned 2026-09-25). The Silesia column is the full corpus.
+\* Single core, on a Silesia subset (dickens, samba, osdb, ooffice, xml), master after v1.6.6-pre (L3-L7 retuned 2026-09-25); L1-L6 and L7-L15 come from two runs on the same day. The Silesia column is the full corpus.
 
 The optimal levels (8-15) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap level-3 pre-parse; levels 13-15 then re-parse with refined prices.
 
