@@ -25,7 +25,7 @@ The same HC match finders produce a list of *sequences* (`literal length`, `matc
 | field | coding |
 |---|---|
 | literal length, match length | log-bucket code (36 symbols) as table-ANS states + raw extra bits |
-| offset | log2 bucket (25 buckets) or a repcode (rep0/1/2), **folded into one alphabet**; the residual is raw bits |
+| offset | exact code for 1..31; above, the log2 bucket **plus the low 3 bits** (alignment of structured data); or a repcode (rep0/1/2). All **folded into one alphabet**; the bits between are raw |
 | literals | best of raw / Huffman / FSE order-0 / FSE order-1 (16 or 256 contexts), chosen per block |
 
 Since seq v2 the three sequence symbols are **table ANS** (zstd FSE-style) and share one backward bitstream with all their extra bits. The literal coders ("FSE" order-0/order-1 in this codebase) are **range ANS**: 32-bit state, lower bound `2^16`, byte-wise renormalisation, `L_bits` ≤ 12.
