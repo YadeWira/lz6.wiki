@@ -39,23 +39,23 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 
 | level | parser | Silesia | encode MB/s* |
 |---:|---|---:|---:|
-| 1 | fast | 33.42% | 106 |
-| 2 | fast | 31.85% | 102 |
-| 3 | fast | 31.73% | 89 |
-| 4 | lowest_price | 30.02% | 27 |
-| 5 | lowest_price | 29.25% | 25 |
-| 6 | lowest_price | 28.88% | 22 |
-| 7 | lowest_price | 28.17% | 17 |
-| 8 | optimal, 8 searches | 27.39% | 8.5 |
-| 9 | optimal, 8 searches, full | 27.10% | 6.0 |
-| 10 | optimal, 16 searches | 26.10% | 4.4 |
-| 11 | optimal, 32 searches | 25.89% | 4.2 |
-| 12 | optimal, 64 searches | 25.65% | 3.4 |
-| 13 | optimal, 64 + 1 refinement | 25.49% | 1.8 |
+| 1 | fast | 33.43% | 95 |
+| 2 | fast | 31.86% | 88 |
+| 3 | price_fast | 30.71% | 67 |
+| 4 | lowest_price, 1 candidate | 28.87% | 22 |
+| 5 | lowest_price, 2 candidates | 28.32% | 21 |
+| 6 | lowest_price, 4 candidates | 27.90% | 17 |
+| 7 | lowest_price, 8 candidates | 27.60% | 14 |
+| 8 | optimal, 8 searches | 27.31% | 6.2 |
+| 9 | optimal, 8 searches, full | 27.03% | 6.0 |
+| 10 | optimal, 16 searches | 26.00% | 4.4 |
+| 11 | optimal, 32 searches | 25.79% | 4.2 |
+| 12 | optimal, 64 searches | 25.55% | 3.4 |
+| 13 | optimal, 64 + 1 refinement | 25.48% | 1.8 |
 | 14 | optimal, 64 + 2 refinements | 25.45% | 1.2 |
-| 15 | optimal, 64 + 3 refinements | 25.43% | 0.9 |
+| 15 | optimal, 64 + 3 refinements | 25.45% | 0.9 |
 
-\* Single core, on a Silesia subset (dickens, samba, osdb, ooffice, xml), v1.6.6-pre (master). Levels 1-3 were ~40 MB/s in v1.6.5-pre.
+\* Single core, on a Silesia subset (dickens, samba, osdb, ooffice, xml), master after v1.6.6-pre (L3-L7 retuned 2026-09-25). The Silesia column is the full corpus.
 
 The optimal levels (8-15) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap level-3 pre-parse; levels 13-15 then re-parse with refined prices.
 
