@@ -20,7 +20,16 @@ It has no entropy stage. Decode runs at ~1 GB/s. Frame magic `0x184D2206` (LZ4 =
 
 ## Engine 2: seq (levels 1-15)
 
-The same HC match finders produce a list of *sequences* (`literal length`, `match length`, `offset`). At levels 8-15 the optimal parser chooses them with entropy-aware prices (the cost the seq coder will charge, from a cheap pre-parse's statistics) rather than the HC codeword bytes. The sequences are entropy-coded:
+A match finder and parser produce a list of *sequences* (`literal length`, `match length`, `offset`). Each group of levels uses a different one:
+
+| levels | match finder / parser |
+|---|---|
+| 1-2 | one hash probe per position, 2-position lookahead (fast) |
+| 3-5 | **row hash** (zstd 1.5-style): the hash picks a row of 16 recent positions with 8-bit tags; one SSE2 compare finds the tag hits, so one cache miss yields up to 16 candidates. Greedy (3) or lazy parser (4-5), rep0 checked first, candidates ranked by `4*length - log2(offset)` |
+| 6-7 | hash chains, lazy "lowest price" parser with 4 or 8 candidates |
+| 8-15 | chains / binary tree with the optimal (DP) parser, priced with the costs the seq coder will charge, taken from a cheap pre-parse's statistics |
+
+The sequences are entropy-coded:
 
 | field | coding |
 |---|---|
@@ -49,7 +58,7 @@ The CLI reads 256KB windows and cuts a block when the window's order-0 entropy m
 | file | role |
 |---|---|
 | `lib/lz6.c` | fast LZ block encoder + LZ block decoder |
-| `lib/lz6hc.c` | HC match finders (chains, binary tree) and parsers (lazy, price, optimal DP) |
+| `lib/lz6hc.c` | match finders (hash, row hash, chains, binary tree) and parsers (fast, lazy, price, optimal DP) |
 | `lib/lz6frame.c` | frame layer, per-block dispatch, checksums |
 | `lib/entropy/lz6seq.c` | seq engine: sequence collection, literal modes, transforms, encoder + decoder |
 | `lib/entropy/lz6fse.c` | rANS tables, order-0 and order-1 (context) coders |

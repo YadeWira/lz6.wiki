@@ -1,6 +1,6 @@
 # Roadmap
 
-State at v1.6.6-pre. Silesia L15: 25.43% at ~557 MB/s decode; zstd -19: 24.96% at ~789 MB/s.
+State at v1.6.7-pre. Silesia L15: 25.45% at ~601 MB/s decode; zstd -19: 24.96% at ~784 MB/s.
 
 ## Done
 
@@ -8,6 +8,8 @@ State at v1.6.6-pre. Silesia L15: 25.43% at ~557 MB/s decode; zstd -19: 24.96% a
 - **Entropy-priced optimal parser and a monotonic level ladder (v1.6.5-pre).**
 - **Offset low bits in the entropy coder (v1.6.6-pre):** -1.1% on Silesia, mostly binary files.
 - **Fast-level encode (v1.6.6-pre):** L1-3 ~2.5x faster.
+- **Decode stage A (v1.6.7-pre):** rich 8-byte tANS entries and a branchless fill/steady/drain loop, -5% cycles.
+- **Row-hash match finder for L3-L5 (v1.6.7-pre):** same or better ratio than the chain parsers at up to 2x the encode speed; literal-mode choice made decode-aware (Huffman wins near-ties with order-1).
 
 ## Decode speed: the structural gap
 
@@ -30,4 +32,6 @@ Each needs the usual gates (round-trip, ASAN/UBSan exact-size fuzz, ratio on AIT
 
 ## Encode speed
 
-At L2 the match finder is ~63% of the time and memory-bound (hash and window misses). Further speed means changing the parse (skip heuristics, hash of fewer positions), which trades ratio.
+- **L1-L2** (single probe, ~95 MB/s) are memory-bound on hash and window misses. The row hash is too slow for them because it inserts every position.
+- **The row hash saturates near L5's ratio** with 16-slot rows; 32-slot rows (or a second, long-match hash) could take over L6-L7, which still use the chain parser (~15-20 MB/s).
+- **The gap to zstd** at the fast end is still large: zstd -1 compresses ~3.5x faster than lz6 -2 (at a worse ratio), and zstd -5 is ~2x faster than lz6 -3/-4 at a similar ratio.
