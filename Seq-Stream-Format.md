@@ -1,6 +1,6 @@
 # Seq Stream Format
 
-This is the byte layout (seq v2, since v1.6.4-pre; offset codes and table header revised in v1.6.6-pre) of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The format is a **lab format**: it changes between `-pre` versions (the last break was the offset alphabet in v1.6.6-pre).
+This is the byte layout (seq v2, since v1.6.4-pre; offset codes and table header revised in v1.6.6-pre) of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The format is a **lab format**: it changes between `-pre` versions (the last break was literal mode 7 in v1.6.8-pre).
 
 Notation:
 - `vlq` is a 255-continuation integer: add bytes while the byte equals 255.
@@ -31,6 +31,7 @@ Notation:
 | 0 | raw | `lit_count` bytes |
 | 1 | FSE order-0 | `[csize:vlq]` + rANS stream |
 | 5 | Huffman | `[csize:vlq][k:1][256 code lengths][total_bits:4][MSB-first bitstream]`. Canonical codes, lengths ≤ 16, lookup table of `k ≤ 12` bits |
+| 7 | Huffman, 4 streams (since v1.6.8-pre) | `[csize:vlq][k:1][256 code lengths]` then 4 × `[total_bits:4][MSB-first bitstream]`, one code table. Stream `j` holds literals `j·s .. min((j+1)·s, lit_count)`, with `s = ceil(lit_count/4)`. The encoder uses it from 4096 literals up |
 | 6 | FSE order-1, 16 contexts | `[csize:vlq][L_bits:1][16 × (L_bits:1 + 256×freq:2)][slen:4][x:4 BE][stream]`. Context = previous literal `>> 4` |
 | 3 | FSE order-1, 256 contexts | `[csize:vlq][active bitmap:32][L_bits:1][fallback table][table per active context][slen:4][x:4 BE][stream]`. Context = previous literal; inactive contexts use the fallback table |
 
