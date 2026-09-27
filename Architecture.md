@@ -24,7 +24,7 @@ A match finder and parser produce a list of *sequences* (`literal length`, `matc
 
 | levels | match finder / parser |
 |---|---|
-| 1-2 | one hash probe per position, 2-position lookahead (fast) |
+| 1-2 | single-pass fast parser (zstd "fast"-style): one small hash of 6-byte keys, a repeat-offset check, an accelerating step through literal runs; sequences go straight into the block |
 | 3-5 | **row hash** (zstd 1.5-style): the hash picks a row of 16 recent positions with 8-bit tags; one SSE2 compare finds the tag hits, so one cache miss yields up to 16 candidates. Greedy (3) or lazy parser (4-5), rep0 checked first, candidates ranked by `4*length - log2(offset)` |
 | 6-7 | hash chains, lazy "lowest price" parser with 4 or 8 candidates |
 | 8-15 | chains / binary tree with the optimal (DP) parser, priced with the costs the seq coder will charge, taken from a cheap pre-parse's statistics |

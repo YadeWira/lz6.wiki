@@ -39,25 +39,25 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 
 | level | parser | Silesia | encode MB/s* |
 |---:|---|---:|---:|
-| 1 | fast | 33.43% | 107 |
-| 2 | fast | 31.86% | 97 |
-| 3 | row hash, greedy, 8 candidates | 29.14% | 61 |
-| 4 | row hash, lazy, 8 candidates | 28.50% | 46 |
-| 5 | row hash, lazy 2, 16 candidates | 28.06% | 36 |
+| 1 | single-pass fast (2^15 hash, 2^20 window) | 33.33% | 174 |
+| 2 | single-pass fast (2^20 hash, 2^25 window) | 31.83% | 144 |
+| 3 | row hash, greedy, 8 candidates | 29.16% | 61 |
+| 4 | row hash, lazy, 8 candidates | 28.52% | 45 |
+| 5 | row hash, lazy 2, 16 candidates | 28.07% | 35 |
 | 6 | lowest_price, 4 candidates | 27.92% | – |
-| 7 | lowest_price, 8 candidates | 27.62% | 16 |
-| 8 | optimal, 8 searches | 27.31% | 8.1 |
+| 7 | lowest_price, 8 candidates | 27.64% | 16 |
+| 8 | optimal, 8 searches | 27.33% | 7.9 |
 | 9 | optimal, 8 searches, full | 27.03% | – |
-| 10 | optimal, 16 searches | 26.00% | 4.3 |
+| 10 | optimal, 16 searches | 26.02% | 4.2 |
 | 11 | optimal, 32 searches | 25.79% | – |
-| 12 | optimal, 64 searches | 25.55% | 2.8 |
-| 13 | optimal, 64 + 1 refinement | 25.48% | 1.4 |
+| 12 | optimal, 64 searches | 25.57% | 2.8 |
+| 13 | optimal, 64 + 1 refinement | 25.50% | 1.4 |
 | 14 | optimal, 64 + 2 refinements | 25.45% | – |
-| 15 | optimal, 64 + 3 refinements | 25.45% | 0.7 |
+| 15 | optimal, 64 + 3 refinements | 25.46% | 0.7 |
 
-\* lzbench, one thread, full Silesia (v1.6.7-pre sweep); levels 6, 9, 11 and 14 were not in the sweep.
+\* lzbench, one thread, full Silesia (v1.6.8-pre sweep); levels 6, 9, 11 and 14 were not in the sweep.
 
-Levels 3-5 use the row-hash match finder (see [[Architecture]]). The optimal levels (8-15) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap level-3 pre-parse; levels 13-15 then re-parse with refined prices.
+Levels 1-2 use a single-pass fast parser and levels 3-5 the row-hash match finder (see [[Architecture]]). The optimal levels (8-15) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap level-3 pre-parse; levels 13-15 then re-parse with refined prices.
 
 ## Library API (seq codec)
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-State at v1.6.7-pre. Silesia L15: 25.45% at ~601 MB/s decode; zstd -19: 24.96% at ~784 MB/s.
+State at v1.6.8-pre. Silesia L15: 25.46% at ~677 MB/s decode; zstd -19: 24.96% at ~798 MB/s.
 
 ## Done
 
@@ -9,6 +9,7 @@ State at v1.6.7-pre. Silesia L15: 25.45% at ~601 MB/s decode; zstd -19: 24.96% a
 - **Offset low bits in the entropy coder (v1.6.6-pre):** -1.1% on Silesia, mostly binary files.
 - **Fast-level encode (v1.6.6-pre):** L1-3 ~2.5x faster.
 - **Decode stage A (v1.6.7-pre):** rich 8-byte tANS entries and a branchless fill/steady/drain loop, -5% cycles.
+- **4-stream Huffman literals, length-limited Huffman, single-pass L1-L2 (v1.6.8-pre):** decode -10..-14% cycles, L1 174 / L2 144 MB/s encode.
 - **Row-hash match finder for L3-L5 (v1.6.7-pre):** same or better ratio than the chain parsers at up to 2x the encode speed; literal-mode choice made decode-aware (Huffman wins near-ties with order-1).
 
 ## Decode speed: the structural gap
@@ -32,6 +33,6 @@ Each needs the usual gates (round-trip, ASAN/UBSan exact-size fuzz, ratio on AIT
 
 ## Encode speed
 
-- **L1-L2** (single probe, ~95 MB/s) are memory-bound on hash and window misses. The row hash is too slow for them because it inserts every position.
+- **L1-L2** (single-pass, 144-174 MB/s): ~45% of the time is the parser, ~40% the entropy stage (histograms, Huffman and tANS writers). zstd -1 is still 2x faster. x-ray lost 0.47 points at L15 because its byte-plane lanes now use the level-1 parser: lanes could use their own setting.
 - **The row hash saturates near L5's ratio** with 16-slot rows; 32-slot rows (or a second, long-match hash) could take over L6-L7, which still use the chain parser (~15-20 MB/s).
 - **The gap to zstd** at the fast end is still large: zstd -1 compresses ~3.5x faster than lz6 -2 (at a worse ratio), and zstd -5 is ~2x faster than lz6 -3/-4 at a similar ratio.
