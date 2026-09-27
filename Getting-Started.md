@@ -44,15 +44,15 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 | 3 | row hash, greedy, 8 candidates | 29.16% | 61 |
 | 4 | row hash, lazy, 8 candidates | 28.52% | 45 |
 | 5 | row hash, lazy 2, 16 candidates | 28.07% | 35 |
-| 6 | lowest_price, 4 candidates | 27.92% | – |
+| 6 | lowest_price, 4 candidates | 27.94% | – |
 | 7 | lowest_price, 8 candidates | 27.64% | 16 |
 | 8 | optimal, 8 searches | 27.33% | 7.9 |
-| 9 | optimal, 8 searches, full | 27.03% | – |
+| 9 | optimal, 8 searches, full | 27.05% | – |
 | 10 | optimal, 16 searches | 26.02% | 4.2 |
-| 11 | optimal, 32 searches | 25.79% | – |
+| 11 | optimal, 32 searches | 25.80% | – |
 | 12 | optimal, 64 searches | 25.57% | 2.8 |
 | 13 | optimal, 64 + 1 refinement | 25.50% | 1.4 |
-| 14 | optimal, 64 + 2 refinements | 25.45% | – |
+| 14 | optimal, 64 + 2 refinements | 25.47% | – |
 | 15 | optimal, 64 + 3 refinements | 25.46% | 0.7 |
 
 \* lzbench, one thread, full Silesia (v1.6.8-pre sweep); levels 6, 9, 11 and 14 were not in the sweep.
