@@ -1,6 +1,6 @@
 # Roadmap
 
-State at v1.6.8-pre. Silesia L15: 25.46% at ~677 MB/s decode; zstd -19: 24.96% at ~798 MB/s.
+State at v1.6.9-pre. Silesia L15: 25.20% at ~668 MB/s decode; zstd -19: 24.96% at ~756 MB/s.
 
 ## Done
 
@@ -9,6 +9,7 @@ State at v1.6.8-pre. Silesia L15: 25.46% at ~677 MB/s decode; zstd -19: 24.96% a
 - **Offset low bits in the entropy coder (v1.6.6-pre):** -1.1% on Silesia, mostly binary files.
 - **Fast-level encode (v1.6.6-pre):** L1-3 ~2.5x faster.
 - **Decode stage A (v1.6.7-pre):** rich 8-byte tANS entries and a branchless fill/steady/drain loop, -5% cycles.
+- **x86 branch filter, 32-slot rows, better plane lanes (v1.6.9-pre):** ooffice 44.4% -> 38.2%, Silesia L15 25.46% -> 25.20%.
 - **4-stream Huffman literals, length-limited Huffman, single-pass L1-L2 (v1.6.8-pre):** decode -10..-14% cycles, L1 174 / L2 144 MB/s encode.
 - **Row-hash match finder for L3-L5 (v1.6.7-pre):** same or better ratio than the chain parsers at up to 2x the encode speed; literal-mode choice made decode-aware (Huffman wins near-ties with order-1).
 
