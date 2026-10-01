@@ -39,8 +39,9 @@ The sequences are entropy-coded:
 
 Since seq v2 the three sequence symbols are **table ANS** (zstd FSE-style) and share one backward bitstream with all their extra bits. The literal coders ("FSE" order-0/order-1 in this codebase) are **range ANS**: 32-bit state, lower bound `2^16`, byte-wise renormalisation, `L_bits` ≤ 12.
 
-Before LZ parsing, a block may take one of two special paths:
+Before LZ parsing, a block may take one of these special paths:
 - **PRNG regeneration**: output of glibc `random()` is detected and stored as its 2-byte seed (AIT file D: 2MB → 7 bytes).
+- **x86 branch filter** (BCJ): code-like ranges have their CALL/JMP displacements turned into absolute addresses before matching (and back after decoding), where a trial compression says it pays. ooffice -14%, AIT H -4.6%; data that is not x86 is untouched.
 - **Byte-plane transform**: interleaved 16/32-bit data (floats, images) is split into 2 or 4 lanes. Each lane is compressed on its own (seq, pure Huffman or raw) when that beats the normal pass.
 
 See [[Seq Stream Format]] for the exact byte layout and [[Decoder Internals]] for how it is decoded fast.

@@ -1,6 +1,6 @@
 # Seq Stream Format
 
-This is the byte layout (seq v2, since v1.6.4-pre; offset codes and table header revised in v1.6.6-pre) of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The format is a **lab format**: it changes between `-pre` versions (the last break was literal mode 7 in v1.6.8-pre).
+This is the byte layout (seq v2, since v1.6.4-pre; offset codes and table header revised in v1.6.6-pre) of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The format is a **lab format**: it changes between `-pre` versions (the last break was the x86 filter block in v1.6.9-pre).
 
 Notation:
 - `vlq` is a 255-continuation integer: add bytes while the byte equals 255.
@@ -15,6 +15,7 @@ Notation:
 
 | flags | meaning | payload |
 |---|---|---|
+| bit 4 set | x86-filtered block (since v1.6.9-pre) | see *x86 filter blocks* below |
 | bit 3 set | byte-plane block | see *Plane blocks* below |
 | bit 2 set | PRNG regeneration | `[seed:2]`. Output byte `i` = `glibc_random() >> (8 * (flags & 3))` |
 | bit 0 set | stored | `isize` raw bytes |
@@ -78,6 +79,17 @@ For each sequence in order:
 3. Otherwise copy `ml` bytes from `offset` bytes back. The copy may overlap, and the offset must be ≤ bytes produced so far.
 
 There is no external dictionary: each block is self-contained.
+
+## x86 filter blocks
+
+```
+[flags: 0x10][isize:4][nr:vlq][nr x (start:4, len:4)][inner block]
+```
+
+- The **inner block** is a complete seq block of the *filtered* data (normal, plane or stored; never another x86 block) whose `isize` equals the outer one.
+- Each `(start, len)` is a byte range of the output (sorted, non-overlapping, `len >= 5`, inside `isize`).
+- To decode: decode the inner block, then apply the **inverse E8/E9 filter** in place to each range, with `now_pos = start`. The filter is the classic x86 branch converter of xz / 7-Zip (CALL/JMP rel32 <-> absolute, with its `prev_mask` state machine); it is a bijection on any byte string, and its state resets at the start of every range.
+- The encoder picks ranges from 64 KB chunks with a high density of E8/E9 opcodes followed by a 00/FF byte, and keeps one only if a level-1 trial of its first 512 KB is at least 0.5% smaller when filtered.
 
 ## Plane blocks
 
