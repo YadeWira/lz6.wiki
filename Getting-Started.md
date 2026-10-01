@@ -44,18 +44,18 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 | 3 | row hash, greedy, 8 candidates | 28.97% | 57 |
 | 4 | row hash, lazy, 8 candidates | 28.25% | 42 |
 | 5 | row hash, 32-slot rows, lazy 2, 24 candidates | 27.62% | 29 |
-| 6 | row hash, 32-slot rows, lazy 2, 32 candidates | 27.94% | – |
+| 6 | row hash, 32-slot rows, lazy 2, 32 candidates | 27.49% | – |
 | 7 | lowest_price, 8 candidates | 27.39% | 15 |
 | 8 | optimal, 8 searches | 27.08% | 7.6 |
-| 9 | optimal, 8 searches, full | 27.05% | – |
+| 9 | optimal, 8 searches, full | 26.79% | – |
 | 10 | optimal, 16 searches | 25.76% | 4.0 |
-| 11 | optimal, 32 searches | 25.80% | – |
+| 11 | optimal, 32 searches | 25.54% | – |
 | 12 | optimal, 64 searches | 25.31% | 2.6 |
 | 13 | optimal, 64 + 1 refinement | 25.23% | 1.4 |
-| 14 | optimal, 64 + 2 refinements | 25.47% | – |
+| 14 | optimal, 64 + 2 refinements | 25.21% | – |
 | 15 | optimal, 64 + 3 refinements | 25.20% | 0.7 |
 
-\* lzbench, one thread, full Silesia (v1.6.9-pre sweep); levels 6, 9, 11 and 14 were not in the sweep.
+\* lzbench, one thread, full Silesia (v1.6.9-pre sweep); levels 6, 9, 11 and 14 were not in the sweep (their ratios are measured on full Silesia with the same build).
 
 Levels 1-2 use a single-pass fast parser and levels 3-5 the row-hash match finder (see [[Architecture]]). The optimal levels (8-15) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap level-3 pre-parse; levels 13-15 then re-parse with refined prices.
 
