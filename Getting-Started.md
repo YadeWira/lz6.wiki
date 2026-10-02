@@ -25,6 +25,8 @@ lz6 --hc -9 file         # classic LZ6-HC frame codec
 lz6 -d file.lz6          # decompress (codec-agnostic, per-block dispatch)
 lz6 -2 -c file | lz6 -d -c     # pipes
 lz6 -m file1 file2       # multiple inputs
+lz6 -5 -B5 -T0 file      # all cores: same bytes as one thread, several times faster on big files
+lz6 -d -T4 file.lz6      # decompress on 4 threads (any file, any -T)
 lz6 -b -15 file          # in-memory benchmark
 ```
 
@@ -32,6 +34,7 @@ lz6 -b -15 file          # in-memory benchmark
 - `--hc` with levels `1`-`15` selects the **classic HC frame codec**: byte-wise LZ, no entropy stage, very fast decode.
 - Without a level, the fast LZ frame codec is used.
 - `-B1`..`-B7` set the block size (64KB, 256KB, 1MB, 4MB, 16MB, 64MB, 256MB). Match windows go up to 32MB.
+- `-T#` sets the worker threads (`0` = every core, default `1`). Compression is threaded for the seq levels `1`-`15` (not `--hc`, `-0`); decompression for any file. The output does not depend on `-T`. Each thread works on one block, so a file only speeds up if it has several: the default block size of seq levels on large inputs is B7 (few, large blocks); `-B5` or `-B4` make more of them at a cost of 0.4-0.6 points of ratio, and `-B4` is also faster on a single thread. Memory grows with `-B` and `-T` (about two blocks per thread). Numbers in [[Benchmarks]].
 
 ## Levels
 

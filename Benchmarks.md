@@ -80,6 +80,27 @@ lz6 has the best E among the codecs without a per-file parameter search (uf-lzma
 - **Against misa77.** A different trade: memcpy-class decode (5-8 GB/s) with no entropy coding, and ~17 points worse ratio than lz6 -15 on Silesia.
 - **memlz** is a compression-speed codec (~0.9 GB/s both ways on Silesia) with a worse ratio than lz4; it marks the fast end of the field.
 
+## Multithreaded CLI (v1.6.10-pre)
+
+A different measurement from the tables above: the **command line**, not the library in memory. `lz6 -N -B5 -T# -c silesia.tar` on Silesia.tar (212 MB as one file), wall time, best of 3, threads pinned to distinct physical cores of one socket (2x Xeon E5-2697A v4, shared machine, treat as +-10%). The compressed bytes are identical at every thread count.
+
+| level | ratio | 1 thread | 2 | 4 | 8 | 16 | speed-up (16) | decode, 1 -> 16 threads |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 33.91% | 1.76 s | 1.28 | 0.78 | 0.77 | 0.76 | 2.3x | 445 -> 1,129 MB/s |
+| 3 | 29.56% | 4.42 s | 2.51 | 1.71 | 1.43 | 1.23 | 3.6x | 445 -> 1,507 MB/s |
+| 5 | 28.39% | 6.70 s | 3.89 | 2.67 | 1.89 | 1.74 | 3.9x | 468 -> 1,578 MB/s |
+| 9 | 27.49% | 31.1 s | 17.5 | 10.9 | 7.69 | 6.16 | 5.0x | 458 -> 1,469 MB/s |
+
+Level 1 is limited by the main thread (reading, segmentation, XXH32, copy: ~270 MB/s); the other levels by the number of blocks. The block size decides how many there are, and it is a ratio / speed trade-off. 8 threads, same file:
+
+| block size | -3 ratio | -3, 1 -> 8 threads | -9 ratio | -9, 1 -> 8 threads | decode at 8 threads |
+|---|---:|---:|---:|---:|---:|
+| default (B7: segments up to 47 MB here) | 29.15% | 4.68 -> 1.82 s (2.6x) | 27.11% | 36.0 -> 15.0 s (2.4x) | 770-840 MB/s |
+| `-B5` (16 MB) | 29.56% | 4.42 -> 1.43 s (3.1x) | 27.49% | 31.1 -> 7.69 s (4.0x) | 1,120-1,190 MB/s |
+| `-B4` (4 MB) | 29.71% | 3.81 -> 1.22 s (3.1x) | 27.65% | 33.8 -> 6.01 s (5.6x) | 1,260-1,320 MB/s |
+
+Smaller blocks cost 0.4-0.6 points here, and `-B4` is also faster on **one** thread (-3: 3.81 s vs 4.68 s to compress, 458 vs 394 MB/s to decode) because a block stays in cache. The default stays B7 for ratio (see the [[Architecture]] note on match windows). Rows within one table come from one run; across tables the one-thread times differ by up to 10% (other jobs on the machine). `--hc` and `-0` compress on one thread; decoding is multithreaded for every codec.
+
 ## Progress
 
 Same harness, same machine. lz6 seq on Silesia:
@@ -92,6 +113,8 @@ Same harness, same machine. lz6 seq on Silesia:
 | level 2, encode | | | 39.3 MB/s | 95.8 MB/s | 96.6 MB/s | 144 MB/s | **135 MB/s** |
 | level 2, decode | 255 MB/s | 446 MB/s | 469 MB/s | 464 MB/s | 496 MB/s | 543 MB/s | **536 MB/s** |
 | level 3, ratio | | | 32.00% | 31.73% | 29.14% | 29.16% | **28.97%** |
+
+v1.6.10-pre did not change the engine (it adds `-T#` to the command line), so its one-thread numbers are those of v1.6.9-pre.
 
 AIT is left out of this table: its v1.6.3-pre numbers were measured without file D (the parser bug above), so they are not comparable.
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-State at v1.6.9-pre. Silesia L15: 25.20% at ~668 MB/s decode; zstd -19: 24.96% at ~756 MB/s.
+State at v1.6.10-pre. Silesia L15: 25.20% at ~668 MB/s decode; zstd -19: 24.96% at ~756 MB/s.
 
 ## Done
 
@@ -9,6 +9,7 @@ State at v1.6.9-pre. Silesia L15: 25.20% at ~668 MB/s decode; zstd -19: 24.96% a
 - **Offset low bits in the entropy coder (v1.6.6-pre):** -1.1% on Silesia, mostly binary files.
 - **Fast-level encode (v1.6.6-pre):** L1-3 ~2.5x faster.
 - **Decode stage A (v1.6.7-pre):** rich 8-byte tANS entries and a branchless fill/steady/drain loop, -5% cycles.
+- **Multithreaded command line (v1.6.10-pre):** `-T#`, no format change; compression of the seq levels and decompression of every codec run blocks on an ordered pool, output identical to one thread. Silesia.tar at 16 threads: -9 5.0x, -5 3.9x, -3 3.6x, -1 2.3x; decode 445 -> 1,100-1,580 MB/s. See [[Benchmarks]].
 - **x86 branch filter, 32-slot rows, better plane lanes (v1.6.9-pre):** ooffice 44.4% -> 38.2%, Silesia L15 25.46% -> 25.20%.
 - **4-stream Huffman literals, length-limited Huffman, single-pass L1-L2 (v1.6.8-pre):** decode -10..-14% cycles, L1 174 / L2 144 MB/s encode.
 - **Row-hash match finder for L3-L5 (v1.6.7-pre):** same or better ratio than the chain parsers at up to 2x the encode speed; literal-mode choice made decode-aware (Huffman wins near-ties with order-1).
@@ -31,6 +32,12 @@ Each needs the usual gates (round-trip, ASAN/UBSan exact-size fuzz, ratio on AIT
 - **Candidates:** a literal model guided by the match byte (LZMA-style "matched literals" as a new coder, not a mode); a separate 4-bit align state for offsets (measured offline as close to the joint 3-bit symbol, so a small gain at best).
 - **Refuted** (see `bakeoff/COMPETITORS.md` and NEWS): order-1 gate changes, window caps, entropy prices in the L4-10 heuristic parsers, bucket "slots" for offsets.
 - **Single block vs per file:** LZ6S3 segmentation recovers only part of the ~5% gap on Silesia.tar.
+
+## Multithreading: what is left
+
+- **Level 1 is bound by the main thread** (~270 MB/s): reading, the LZ6S3 segmentation scan, XXH32 over the input, and the copy into the slot. Candidates: read straight into the slot buffers, hash on its own thread, histogram of the next window ahead of the cut decision.
+- **The speed-up is bounded by the biggest block.** The default B7 makes segments of tens of MB; splitting a block in two parallel halves would cost ratio, so for now the user picks `-B4`/`-B5`. A cheaper trade: cut earlier only when `-T` is set and say so.
+- **`--hc` stays on one thread** because `LZ6HC_init` keeps the hash table of the previous block (the bytes depend on the context that compresses a block). Clearing it would change the frozen HC output that zpaq-std vendors.
 
 ## Encode speed
 

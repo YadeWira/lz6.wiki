@@ -54,6 +54,17 @@ Every block records its codec (seq / light-LZ / raw escape) in the block header,
 
 The CLI reads 256KB windows and cuts a block when the window's order-0 entropy moves ≥ 1.0 bit/byte away from the open segment's profile (minimum segment 4MB). Each segment gets its own literal mode and transform. This recovers part of the per-file advantage inside a single mixed stream, such as a tar: Silesia.tar L15 29.46% → 28.34%.
 
+## Multithreading (v1.6.10-pre)
+
+Seq blocks are self-contained: no block refers to bytes of another, and a block's decoder needs nothing but its own payload. The CLI exploits that without touching the format (`-T#`, `programs/lz6mt.h`):
+
+- **Compression (levels 1-15 only).** The classic HC frame codec keeps table contents from the previous block, so which context compresses a block would change its bytes: `--hc` and `-0` stay on one thread. The main thread reads, runs the LZ6S3 segmentation, updates the content checksum in input order, and hands each block to a small ordered worker pool. Each worker owns a frame context and compresses whole blocks (`LZ6F_compressBlockIndependent`); the main thread writes the finished blocks back **in input order**. The output is therefore byte-for-byte what one thread writes, whatever `-T` is.
+- **Decompression.** The main thread splits the frame into blocks (4-byte header word + payload), workers decode them (`LZ6F_decompressBlockIndependent`, stateless), and the blocks are checksummed and written in order. The frame header is still validated by the ordinary frame decoder; frames with linked blocks (which this library no longer writes) fall back to the single-thread path.
+- **Pool.** `2 x threads + 2` slots: blocks finish out of order but leave in order, so a slow early block holds its successors' slots and extra slots keep the workers fed. Workers are started on demand, so a small input does not spin up the whole pool. Slot buffers are sized to the block actually in flight.
+- **Thread safety.** The lazily built code tables of the seq engine are filled by `LZ6_seq_init()`, which the frame context constructors call; after that the library has no mutable global state. Verified with ThreadSanitizer.
+
+What bounds the speed-up: the number of blocks (one block is never split), the biggest block, and the main thread (reading, segmentation scan, `XXH32`, copy: about 270 MB/s). The default block size of seq levels on large inputs (B7, up to 256MB) makes few, large blocks; `-B5`/`-B4` make more of them at a small ratio cost. Measurements in [[Benchmarks]].
+
 ## Source map
 
 | file | role |
