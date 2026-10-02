@@ -18,22 +18,34 @@ Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run o
 | **lz6 -15** | **53,416,718** | **25.20%** | 0.7 | **668** |
 | **lz6 -13** | **53,479,947** | **25.23%** | 1.4 | **676** |
 | **lz6 -12** | **53,636,281** | **25.31%** | 2.6 | **666** |
+| zstd 1.5.7 -17 | 54,207,531 | 25.58% | 4.9 | 816 |
 | **lz6 -10** | **54,594,576** | **25.76%** | 4.0 | **651** |
+| zstd 1.5.7 -14 | 57,287,654 | 27.03% | 11.2 | 828 |
 | **lz6 -8** | **57,390,652** | **27.08%** | 7.6 | **592** |
+| zstd 1.5.7 -12 | 57,919,879 | 27.33% | 26.6 | 813 |
 | **lz6 -7** | **58,046,491** | **27.39%** | 15.1 | **627** |
+| **lz6 -6** | **58,272,166** | **27.49%** | 26.7 | **660** |
 | **lz6 -5** | **58,534,476** | **27.62%** | 28.8 | **653** |
+| zstd 1.5.7 -9 | 59,081,628 | 27.88% | 53.3 | 824 |
 | **lz6 -4** | **59,879,274** | **28.25%** | 41.8 | **629** |
+| zstd 1.5.7 -7 | 60,258,866 | 28.43% | 67.6 | 826 |
 | lizard 2.1 -49 | 60,667,327 | 28.62% | 1.8 | 1,159 |
+| zstd 1.5.7 -6 | 61,239,847 | 28.90% | 75.4 | 853 |
 | **lz6 -3** | **61,401,238** | **28.97%** | 57.1 | **594** |
 | zstd 1.5.7 -5 | 62,751,501 | 29.61% | 101 | 787 |
+| zstd 1.5.7 -4 | 64,958,218 | 30.65% | 168 | 766 |
 | lz5 v1.5 HC -15 | 65,595,195 | 30.95% | 2.0 | 769 |
+| zstd 1.5.7 -3 | 66,137,723 | 31.21% | 170 | 850 |
 | **lz6 -2** | **67,069,091** | **31.65%** | 135 | **536** |
+| zstd 1.5.7 -2 | 69,332,724 | 32.71% | 252 | 949 |
 | **lz6 -1** | **70,270,844** | **33.16%** | 164 | **620** |
 | zstd 1.5.7 -1 | 73,229,468 | 34.55% | 348 | 1,166 |
 | lizard 2.1 -30 | 85,765,250 | 40.47% | 318 | 1,197 |
 | misa77 0.6.0 -1 | 90,385,225 | 42.65% | 51.2 | 4,933 |
 | lz4 1.10.0 | 100,880,147 | 47.60% | 540 | 3,537 |
 | memlz 0.2 beta | 126,970,186 | 59.91% | 963 | 888 |
+
+The zstd -2, -3, -4, -6, -7, -9, -12, -14 and -17 rows and lz6 -6 come from a complementary run on 2026-10-02 (same machine, harness and pinning; the first sweep only had zstd -1, -5 and -19, which left the ladder between them out of the comparison). In that run lz6 -1/-2/-3 and zstd -1/-5 repeated within 4% of the rows above. The instruction counts behind the decode gap are in [bakeoff/SINGLE_THREAD_STUDY.md](https://github.com/YadeWira/lz6/blob/master/bakeoff/SINGLE_THREAD_STUDY.md).
 
 ## AIT A-H
 
@@ -74,7 +86,7 @@ lz6 has the best E among the codecs without a per-file parameter search (uf-lzma
 
 - **Against LZMA2 (uf-lzma2, fastlzma2).** uf-lzma2 -11 has the best Silesia ratio in the table (22.88%), 2.6 points under lz6 -15, at ~110-118 MB/s decode; lz6 -15 decodes ~5.5x faster. uf-lzma2 and fastlzma2 produce byte-identical streams at levels 1-10; the uf-lzma2 rows use Igor Pavlov's assembler LZMA decoder (+36-48% decode over the C decoder in lzbench's fastlzma2 build).
 - **Against lz4 / lz5**, the codecs lz6 replaces: lz6 -15 is 5.5 points smaller than lz5 HC -15 on Silesia and 22 points smaller than lz4.
-- **Against zstd.** On Silesia lz6 -15 is 0.24 points behind zstd -19 (1.56 before v1.6.5-pre, 0.76 before v1.6.6-pre, 0.50 before v1.6.9-pre) and decodes 1.13x slower (1.30x in v1.6.7-pre). At the fast end, lz6 -3 is smaller than zstd -5 (28.97% vs 29.61%) but zstd -5 encodes 1.7x and decodes 1.4x faster; lz6 -1 (33.16%) is smaller than zstd -1 (34.55%) at half its encode speed. It wins webster, x-ray and ooffice per file (ooffice 38.18% vs 42.18%: the x86 filter) and ties osdb; the remaining losses are structured files (sao, mr, mozilla, samba).
+- **Against zstd, on one thread, the zstd ladder is ahead over most of the range.** With every zstd level on the table: zstd -3 (31.21%) is smaller than lz6 -2 and -1 (31.65%, 33.16%), encodes as fast as lz6 -1 and decodes 1.3-1.5x faster; zstd -6 matches lz6 -3 (28.90% vs 28.97%) at 1.3x its encode speed and 1.4x its decode speed; zstd -12 is smaller than lz6 -5 and -6; zstd -14 matches lz6 -8; and lz6 -15 is 0.24 points behind zstd -19 (1.56 before v1.6.5-pre, 0.76 before v1.6.6-pre, 0.50 before v1.6.9-pre), 3.7x slower to encode and 1.13x slower to decode. (Earlier versions of this page compared only against zstd -1, -5 and -19, which made lz6 -1 and -3 look better than they are.) lz6 wins per file only where its transforms apply: ooffice (x86 filter: 38.18% vs 42.18% at the top, 41.27% vs 46.00% for lz6 -5 against zstd -12), x-ray (byte planes: 55.85% against 60.53% for zstd -19 and 62.68% for zstd -12); sao only at mid levels (71.18% for lz6 -5 against 71.69% for zstd -12; at the top lz6 -15 loses it, 69.90% against 68.95%). On the other files lz6 -5 is 0.3-1.7 points behind zstd -12 at a similar encode speed. Blocks are independent, so decoding also scales with `-T` (see Multithreaded CLI below).
 - **Against brotli.** lz6 -15 decodes 1.5x faster than brotli -11, which is 1.7 points smaller.
 - **Against lizard.** lz6 -15 is 3.4 points smaller on Silesia; lizard -49 decodes 1.7x faster.
 - **Against misa77.** A different trade: memcpy-class decode (5-8 GB/s) with no entropy coding, and ~17 points worse ratio than lz6 -15 on Silesia.
