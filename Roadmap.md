@@ -1,6 +1,6 @@
 # Roadmap
 
-State at v1.6.11-pre (unreleased). Silesia L15: 25.12% at ~1,129 MB/s decode; zstd -19: 24.96% at ~807 MB/s (one idle pinned core, one session, 2026-10-09). lz6 now decodes 1.1-1.4x faster than zstd at the same ratio from level 2 up and still encodes slower (0.57-0.86x the speed, 3.8x slower at the top); zstd keeps the fast end (zstd -1 decodes 1.16x faster than lz6 -1) and lz6 leads where its transforms apply (see [[Benchmarks]] and `bakeoff/SINGLE_THREAD_STUDY.md`).
+State at v1.6.11-pre. Silesia L15: 25.12% at ~1,129 MB/s decode; zstd -19: 24.96% at ~807 MB/s (one idle pinned core, one session, 2026-10-09). lz6 now decodes 1.1-1.4x faster than zstd at the same ratio from level 2 up and still encodes slower (0.57-0.86x the speed, 3.8x slower at the top); zstd keeps the fast end (zstd -1 decodes 1.16x faster than lz6 -1) and lz6 leads where its transforms apply (see [[Benchmarks]] and `bakeoff/SINGLE_THREAD_STUDY.md`).
 
 ## Done
 
