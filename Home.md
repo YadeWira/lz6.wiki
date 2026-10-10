@@ -6,9 +6,9 @@ Its competitors are the fast-decoding compressors in the same space:
 
 | codec | what it is | where lz6 stands |
 |---|---|---|
-| [zstd](https://github.com/facebook/zstd) | LZ77 + FSE/Huffman, the generalist | on one thread the zstd ladder is ahead over most of Silesia: zstd -3 beats lz6 -1/-2, -6 matches -3, -12 beats -5/-6, -19 beats -15, and zstd decodes 1.1-1.5x faster. lz6 wins where its transforms apply (ooffice, x86 code: 4-5 points; x-ray, byte planes: 5-8 points), on AIT (mostly through one PRNG file) and, with `-T`, in decode throughput (see Benchmarks) |
-| [lizard](https://github.com/inikep/lizard) | LZ5 successor with entropy modes | lz6 -15 is 3.4 points smaller on Silesia (25.20% vs 28.62%); lizard -49 decodes 1.7x faster |
-| [misa77](https://github.com/welcome-to-the-sunny-side/misa77) | write-once/read-many LZ, memcpy-class decode | misa77 decodes ~10x faster at a ~17 points worse ratio (Silesia) |
+| [zstd](https://github.com/facebook/zstd) | LZ77 + FSE/Huffman, the generalist | on one thread (Silesia, one session of 2026-10-09) lz6 decodes 1.1-1.4x faster than zstd at the same ratio from level 2 up (lz6 -3 28.79% vs zstd -6 28.89%: 1.23x; lz6 -15 25.12% vs zstd -19 24.96%: 1.40x) and encodes slower (0.57-0.86x, 3.8x at the top); zstd -1 still decodes 1.16x faster than lz6 -1 and zstd -3 is 0.37 points smaller than lz6 -2. lz6 also wins where its transforms apply (ooffice, x86 code: 4-5 points; x-ray, byte planes: 5-8 points), on AIT (mostly through one PRNG file) and in decode throughput with `-T` (see Benchmarks) |
+| [lizard](https://github.com/inikep/lizard) | LZ5 successor with entropy modes | lz6 -15 is 3.5 points smaller on Silesia (25.12% vs 28.62%); lizard -49 decodes 1.11x faster than lz6 -3 (28.62% vs 28.79%) but encodes at 1.9 MB/s |
+| [misa77](https://github.com/welcome-to-the-sunny-side/misa77) | write-once/read-many LZ, memcpy-class decode | misa77 decodes ~4.6x faster (5.2 GB/s against 1.1 GB/s) at a ~17.5 points worse ratio (Silesia) |
 | LZ4 / LZ5 | byte-wise LZ77, no entropy stage | what lz6 replaces: 5-19 points smaller than lz5 HC, 21-29 smaller than lz4 |
 
 See [[Benchmarks]] for the measured numbers.

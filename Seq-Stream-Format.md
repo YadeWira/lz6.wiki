@@ -49,8 +49,8 @@ Notation:
 - Decode entry `u`: `x = next[s]++` (`next` starts at `norm[s]`), `nbBits = log - highbit(x)`, `newState = (x << nbBits) - size`.
 
 Alphabets:
-- **ll** (≤ 35): literal-length code. Value = `LL_base[c]` + `LL_extra[c]` extra bits.
-- **ml** (≤ 36): `0` = *no match* (the last sequence carries only literals). Otherwise code `c-1` gives `ML_base[c-1]` + `ML_extra[c-1]` extra bits. Minimum match is 3.
+- **ll** (≤ 35): literal-length code. Value = `LL_base[c]` + `LL_extra[c]` extra bits. Codes 0..15 are one value each (no extra bits); code `c` in 16..34 covers `[LL_base[c], LL_base[c+1])` with `log2(step)` extra bits, i.e. `1,1,1,1,2,2,2,2,3,3,3,4,4,4,4,5,5,5,5` for codes 16..34; code 35 is the open-ended escape with 24 bits (v1.6.11-pre; before it the widths of codes 20..34 were wider than the step, so most of those raw bits were always zero).
+- **ml** (≤ 36): `0` = *no match* (the last sequence carries only literals). Otherwise code `c-1` gives `ML_base[c-1]` + `ML_extra[c-1]` extra bits. Minimum match is 3. The ml extra widths are the same as ll's (`1,1,1,1,2,2,2,2,3,3,3,4,4,4,4,5,5,5,5` for codes 16..34, 24 for the escape).
 - **of** (≤ 193): `0..190` = new offset, `191..193` = rep0 / rep1 / rep2.
   - Codes `0..30`: offsets 1..31 exactly (code `c` = offset `c+1`), no extra bits.
   - Codes `31..190`: bucket `b = 5..24` (`b = floor(log2 offset)`) and the offset's low 3 bits `j`: code = `31 + 8*(b-5) + j`. Then `b-3` raw bits `m` follow, and offset = `2^b + j + (m << 3)`.
@@ -58,7 +58,9 @@ Alphabets:
 
 The rep stack starts at `{0,0,0}`:
 - A rep1/rep2 hit moves that entry to the front.
-- A new offset different from rep0 is pushed onto the stack.
+- A new offset (code ≤ 190) is always pushed onto the stack. The encoder codes an offset equal to rep0 as rep0, so a new-offset code equal to rep0 never occurs in its streams; a decoder still pushes it like any other (the reference decoder before v1.6.11 skipped the push in that case, which cost 2-4% of its instructions for a case no encoder produces; `bakeoff/gate/rpzero.c` pins the rule).
+
+A block is valid only if its sequences produce **exactly the declared size** (the literals-only last sequence closes it; a block whose sequences stop short is rejected, where v1.6.10-pre returned the shorter length) and the bitstream is consumed exactly.
 
 **Bitstream.** It is written forward, LSB-first, and read **backward** from its last byte. The highest set bit of the last byte is an end marker. The 8 zero bytes in front keep every 8-byte load in bounds; a valid stream consumes exactly its bits and none of the padding.
 

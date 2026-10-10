@@ -42,23 +42,23 @@ The seq engine (levels 1-15) and the HC frame codec (`--hc`) have separate level
 
 | level | parser | Silesia | encode MB/s* |
 |---:|---|---:|---:|
-| 1 | single-pass fast (2^15 hash, 2^20 window) | 33.16% | 164 |
-| 2 | single-pass fast (2^20 hash, 2^25 window) | 31.65% | 135 |
-| 3 | row hash, greedy, 8 candidates | 28.97% | 57 |
-| 4 | row hash, lazy, 8 candidates | 28.25% | 42 |
-| 5 | row hash, 32-slot rows, lazy 2, 24 candidates | 27.62% | 29 |
-| 6 | row hash, 32-slot rows, lazy 2, 32 candidates | 27.49% | – |
-| 7 | lowest_price, 8 candidates | 27.39% | 15 |
-| 8 | optimal, 8 searches | 27.08% | 7.6 |
-| 9 | optimal, 8 searches, full | 26.79% | – |
-| 10 | optimal, 16 searches | 25.76% | 4.0 |
-| 11 | optimal, 32 searches | 25.54% | – |
-| 12 | optimal, 64 searches | 25.31% | 2.6 |
-| 13 | optimal, 64 + 1 refinement | 25.23% | 1.4 |
-| 14 | optimal, 64 + 2 refinements | 25.21% | – |
-| 15 | optimal, 64 + 3 refinements | 25.20% | 0.7 |
+| 1 | single-pass fast (2^15 hash, 2^20 window) | 33.09% | 170 |
+| 2 | single-pass fast (2^20 hash, 2^25 window) | 31.58% | 144 |
+| 3 | row hash, greedy, 8 candidates | 28.79% | 65 |
+| 4 | row hash, lazy, 8 candidates | 28.18% | 49 |
+| 5 | row hash, 32-slot rows, lazy 2, 24 candidates | 27.54% | 33 |
+| 6 | row hash, 32-slot rows, lazy 2, 32 candidates | 27.41% | 29 |
+| 7 | lowest_price, 8 candidates | 27.30% | 17 |
+| 8 | optimal, 8 searches | 26.99% | 8.4 |
+| 9 | optimal, 8 searches, full | 26.70% | 6.2 |
+| 10 | optimal, 16 searches | 25.67% | 4.4 |
+| 11 | optimal, 32 searches | 25.45% | 3.9 |
+| 12 | optimal, 64 searches | 25.22% | 2.9 |
+| 13 | optimal, 64 + 1 refinement | 25.15% | 1.5 |
+| 14 | optimal, 64 + 2 refinements | 25.13% | 0.99 |
+| 15 | optimal, 64 + 3 refinements | 25.12% | 0.74 |
 
-\* lzbench, one thread, full Silesia (v1.6.9-pre sweep); levels 6, 9, 11 and 14 were not in the sweep (their ratios are measured on full Silesia with the same build).
+\* lzbench, one thread, full Silesia, v1.6.11-pre, one pinned core with the machine idle (2026-10-09); all 15 levels were measured in that sweep.
 
 Levels 1-2 use a single-pass fast parser and levels 3-5 the row-hash match finder (see [[Architecture]]). The optimal levels (8-15) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap level-3 pre-parse; levels 13-15 then re-parse with refined prices.
 
