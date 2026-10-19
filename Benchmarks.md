@@ -1,11 +1,52 @@
 # Benchmarks
 
+> **Level numbers.** The measurements on this page use the seq level numbers of v1.6.11-pre. v1.6.12-pre renumbered them: the old `-N` is `-(N-2)` now for N >= 3 (old `-3` = `-1`, old `-15` = `-13`) and the old `-2` and `-1` are `--fast=1` and `--fast=2` (a smaller, slower fast tier now: 30.45% and 32.56% on Silesia). See [[Getting-Started]].
+
 **Harness.** [lzbench](https://github.com/inikep/lzbench) 2.x, one thread (`-t1,1`), memory-to-memory, per file, on 2x Xeon E5-2697A v4 @ 2.60GHz. lz6 and lz5 are built in as lzbench plugins (`bakeoff/lzbench_lz6.patch`), so every codec is timed by the same loop with the same round-trip verification. Rerun with `bakeoff/run_vs_codecs.sh`.
 
 - **Silesia** (212 MB, 12 files): external, never used for tuning.
 - **AIT A-H** (13 MB, 8 files): the training set.
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
+
+## Update 2026-10-19: v1.6.12-pre against v1.6.11-pre, and against the LZMA family
+
+The two sections below use the v1.6.12-pre level numbers (see [[Getting-Started]]); everything further down this page keeps the v1.6.11-pre numbers of its own session.
+
+### v1.6.12-pre against v1.6.11-pre
+
+One session, one pinned idle core (CPU 44), both versions built into one lzbench each and run interleaved (A/B/B/A, best of two passes); the 19 files of Silesia and AIT A, B, C, E, F, G, H (AIT D, the regenerated `random()` file, is left out); size-weighted over each corpus. Rows are the same engine rows: v1.6.12-pre's `-N` is v1.6.11-pre's `-(N+2)`, and `--fast=2` and `--fast=1` are v1.6.11-pre's `-1` and `-2`.
+
+| row (v1.6.11-pre level) | Silesia size | enc MB/s | dec MB/s | AIT size | enc MB/s | dec MB/s |
+|---|---:|---:|---:|---:|---:|---:|
+| `--fast=2` (1) | 33.09% -> **32.56%** | 168 -> 133 | 1,029 -> 1,073 | 47.90% -> **47.70%** | 197 -> 159 | 1,107 -> 1,085 |
+| `--fast=1` (2) | 31.58% -> **30.45%** | 142 -> 109 | 950 -> 986 | 47.52% -> **47.10%** | 167 -> 123 | 1,106 -> 1,077 |
+| `-1` (3) | 28.79% -> **28.77%** | 63.4 -> 58.9 | 1,072 -> 1,070 | 46.70% -> 46.70% | 89 -> 83 | 1,109 -> 1,109 |
+| `-3` (5) | 27.54% -> **27.45%** | 31.9 -> 29.3 | 1,106 -> 1,114 | 46.46% -> **46.21%** | 48.5 -> 36.7 | 1,022 -> 1,091 |
+| `-6` (8) | 26.99% -> **26.90%** | 8.1 -> 7.7 | 1,010 -> 1,030 | 46.15% -> **45.86%** | 9.9 -> 9.3 | 947 -> 1,046 |
+| `-10` (12) | 25.22% -> **25.09%** | 2.8 -> 2.6 | 1,096 -> 1,128 | 45.77% -> **45.48%** | 5.6 -> 5.3 | 1,004 -> 1,082 |
+| `-13` (15) | 25.12% -> **24.98%** | 0.7 -> 0.7 | 1,109 -> 1,099 | 45.64% -> **45.36%** | 1.5 -> 1.5 | 989 -> 1,075 |
+
+Sizes are exact. Single-file decode speeds move by up to 6% between passes of the same binary (mozilla at `-13`: -6.3% with identical bytes), so the reliable decode number is the exact cycle count (perf counters, best of 3 interleaved rounds, size-weighted): Silesia `--fast=2` -3.5%, `--fast=1` -3.4%, `-1` 0.0%, `-3` -0.2%, `-6` -0.2%, `-10` -0.7%; AIT -0.6%, -0.4%, -3.3%, -9.4%, -10.8%, -10.1%. Per file: `mr` -4% to -6% from level 2, `x-ray` -12% at `-10` and -21% at `-13`, AIT A -22% to -54%. A file whose compressed bytes did not change decodes with identical instructions (five that showed a one-off +2..+18% in the first pass were measured again, five rounds: -0.3% to +0.1%).
+
+Encode is 21-24% slower on the two fast rows, 7-8% slower at `-1` and `-3`, 5-7% at `-6` and `-10`, the same at `-13`. **Larger than before** (bytes, all AIT): F +24 B at every row, G +98 B from `-1` up (+54 B at `--fast=2`, +507 B = +0.069% at `--fast=1`), A +153 / +151 B (+0.022%) at `--fast=2` / `-1`; slower to decode after a change of their parse: A +2.4% / +1.0% (`--fast=2` / `--fast=1`), H +1.6% (`--fast=1`), nci +1.3% (`--fast=1`), F +2.1% (`-13`). Every other file is the same size or smaller at every row (14 of 19 byte-identical from `-1` up). Exact sizes for the 19 files and 15 rows: `NEWS`, and the README of the release.
+
+### Against the LZMA family, zpaq and RAR
+
+Same machine, one thread on CPU 44, the 19 files, 2026-10-19. lz6 as of the renumbering but before the delta lanes (its Silesia size is the current 24.98%; in the session it was 25.12%, and its `-13` decode speed did not move beyond noise: 1,109 -> 1,099 in the table above). uf-lzma2 v1.6.3 sources, xz (liblzma LZMA2) `-9`, LZMA SDK 26.01 `-9`, fast-lzma2 `-10` (lzbench, in memory), zpaq 7.15 and zpaqfranz through their command lines (`-m5 -t1`, whole process, tmpfs, one round), RAR 7.23 (`-m5 -mt1`, whole process, three rounds, best per file; closed source, command line only, so its decode figure is not comparable with the in-memory ones).
+
+| codec | Silesia | dec MB/s | AIT (7 files) | dec MB/s |
+|---|---:|---:|---:|---:|
+| **lz6 -13** | **24.98%** | **1,118** | **45.36%** | **1,096** |
+| xz -9 (LZMA2) | 23.02% | 115 | 45.92% | 57 |
+| lzma -9 | 23.00% | 88 | 46.00% | 44 |
+| fast-lzma2 -10 | 22.97% | 90 | 45.50% | 40 |
+| uf-lzma2 -10 | 22.97% | 124 | 45.50% | 55 |
+| uf-lzma2 -11 | 22.88% | 123 | 44.13% | 55 |
+| RAR -m5 | 25.07% | 159 (process) | 48.62% | 71 (process) |
+| zpaq -m5 / zpaqfranz -m5 | 18.45% | 0.35 | 40.79% | 0.36 |
+
+lz6 `-13` decodes 9-13x faster than the LZMA family on Silesia (19-27x on AIT) at a size about 2 points (8-9%) larger. Gaps against xz -9 per file (Silesia, v1.6.12-pre): sao +15%, mozilla +15%, samba +12%, mr +12% (it was +19% before the delta lanes), xml +10%; lz6 is ahead on `ooffice` and AIT E and F, and on AIT as a whole against xz, lzma and RAR. RAR -m5 is level with `-13` on Silesia (RAR wins mr 27.78%, x-ray 49.10%, mozilla, ooffice, samba, xml and AIT H; lz6 wins dickens, nci, osdb, reymont, sao, webster and AIT A, B, C, E, F, G, per file against the sizes of the session) and 3 points behind on AIT. zpaq -m5 is 19-26% smaller than all the rest and about 3,000x slower to decode. Entry level: lz6 `-1` (28.77%) against `xz -1` (27.70%, 17 MB/s encode, 97 decode) and `lzma -1` (27.58%, 22/74): 4% bigger, about 3x the encode speed and 11-14x the decode speed. uf-lzma2 -10 and fast-lzma2 -10 write the same bytes; uf-lzma2 -11 searches lc/lp/pb per input (AIT 45.50% -> 44.13%).
 
 ## Update 2026-10-09: v1.6.11-pre (new decoder, tight extra-bit widths)
 

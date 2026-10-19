@@ -1,5 +1,7 @@
 # Decoder Internals
 
+> **Level numbers.** The measurements on this page use the seq level numbers of v1.6.11-pre. v1.6.12-pre renumbered them: the old `-N` is `-(N-2)` now for N >= 3 (old `-3` = `-1`, old `-15` = `-13`) and the old `-2` and `-1` are `--fast=1` and `--fast=2` (a smaller, slower fast tier now: 30.45% and 32.56% on Silesia). See [[Getting-Started]].
+
 The seq decoder (`decode_normal` in `lib/entropy/lz6seq.c`) runs in three phases per block. Each phase is shaped by what the profiler showed, not by symmetry with the encoder.
 
 ```
@@ -38,7 +40,7 @@ The **last sequence is read outside the loop** (it has no state update), so the 
 
 At the end the output must be exactly `isize` bytes, and the decoder checks that exactly the stream's bits were consumed (`tbr_exact`), failing the block otherwise; there is no per-field check. A truncated or corrupt bitstream reads into the zero padding instead of out of bounds.
 
-The byte-plane merge of plane blocks interleaves lanes with SSE2 (16 bytes of every lane per step, `punpck`; stride 2 and 4) and falls back to the scalar loop for the tail and on targets without SSE2.
+The byte-plane merge of plane blocks interleaves lanes with SSE2 (16 bytes of every lane per step, `punpck`; stride 2 and 4) and falls back to the scalar loop for the tail and on targets without SSE2. A lane flagged as byte deltas (v1.6.12-pre) is summed back in place before the merge (`plane_undelta`: an SSE2 prefix sum, 16 bytes per step, scalar tail); it costs one extra pass over the plane, which is why the encoder only picks it when the lane gets clearly smaller. Exact decode cycles against v1.6.11-pre: `mr` -4% to -6% from level 2, `x-ray` -12% at level 10 and -21% at level 13 (the lane that was raw becomes smaller and cheaper to decode).
 
 ## Where the time goes now
 
@@ -54,7 +56,8 @@ Every length, offset and stream bound is still validated. The decoder is gated b
 - the two memory-safety bugs fixed in v1.6.11-pre (an oversubscribed Huffman code-length set stored one `uint16` past its lookup table; a block that ends right after its literals read the 4-byte sequence count past the stream) as PoCs that must run clean;
 - round trips under ASAN + UBSan (edge sizes 0..300 and 1000..1000000, tiny blocks of 8..707 bytes, AIT and Silesia slices, all literal modes, plane blocks) and a 32-bit build with sanitizers;
 - mutation fuzzing of valid streams (bit flips, truncation, garbage runs, header corruption), 300000 mutants per clone for a finished change, and a **differential** run against the previous decoder (return code and an FNV hash of the output must match on every mutant);
-- the Huffman literal blocks (valid and mutated) against the previous Huffman decoder, the SSE2 plane merge against a scalar reference (every plane size 0..300), and the rep-offset rule (`rpzero`);
+- the Huffman literal blocks (valid and mutated) against the previous Huffman decoder, the SSE2 plane merge against a scalar reference (every plane size 0..300), the rep-offset rule (`rpzero`), the level guard (`guard`) and the delta lanes (`planedelta`: smooth 16- and 32-bit data, deltas off / as chosen / forced on every lane, the flag on every forced lane, a size win, 32000 mutants);
+- for a **format extension** (v1.6.12-pre's delta lanes) the differential run uses `XDIFF_EXT=1`: every mutant the previous decoder decodes must come out identical, and the mutants only the new decoder accepts (1,844 of 300,000: the delta flag) are counted instead of failed;
 - the repository fuzzers `bench_seq --fuzz` (raw streams) and `--ffuzz` (frames through `LZ6F_decompress`), valgrind memcheck on the CLI decode, ThreadSanitizer at `-T4`, aarch64 under qemu-user, and the Windows binaries on Windows 7 SP1 and 10.
 
 See [[Development]].

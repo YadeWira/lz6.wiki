@@ -18,16 +18,18 @@ This is the LZ5-lineage byte-wise LZ77:
 
 It has no entropy stage. Decode runs at ~1 GB/s. Frame magic `0x184D2206` (LZ4 = `...04`, LZ5 = `...05`). Specified in `lz6_Block_format.md` and `lz6_Frame_format.md`.
 
-## Engine 2: seq (levels 1-15)
+## Engine 2: seq (levels 1-13 and --fast)
 
 A match finder and parser produce a list of *sequences* (`literal length`, `match length`, `offset`). Each group of levels uses a different one:
 
 | levels | match finder / parser |
 |---|---|
-| 1-2 | single-pass fast parser (zstd "fast"-style): one small hash of 6-byte keys, a repeat-offset check, an accelerating step through literal runs; sequences go straight into the block |
-| 3-5 | **row hash** (zstd 1.5-style): the hash picks a row of 16 recent positions with 8-bit tags; one SSE2 compare finds the tag hits, so one cache miss yields up to 16 candidates. Greedy (3) or lazy parser (4-5), rep0 checked first, candidates ranked by `4*length - log2(offset)` |
-| 6-7 | hash chains, lazy "lowest price" parser with 4 or 8 candidates |
-| 8-15 | chains / binary tree with the optimal (DP) parser, priced with the costs the seq coder will charge, taken from a cheap pre-parse's statistics |
+| `--fast=1`, `--fast=2` (rows 2 and 1) | single-pass fast parser (zstd "fast"-style): hash buckets of two slots (the longest verified candidate wins), a repeat-offset check (`--fast=1` also probes rep1/rep2 right after a match), an accelerating step through literal runs, and 2-3 positions indexed at each end of every match; sequences go straight into the block |
+| 1-3 (rows 3-5) | **row hash** (zstd 1.5-style): the hash picks a row of 16 recent positions with 8-bit tags; one SSE2 compare finds the tag hits, so one cache miss yields up to 16 candidates. Greedy (level 1) or lazy parser (levels 2-3), rep0 checked first, candidates ranked by `4*length - log2(offset)` |
+| 4-5 (rows 6-7) | hash chains, lazy "lowest price" parser with 4 or 8 candidates |
+| 6-13 (rows 8-15) | chains / binary tree with the optimal (DP) parser, priced with the costs the seq coder will charge, taken from a cheap pre-parse's statistics |
+
+**Level guard (levels 1-13).** On data whose literals are already cheap and whose matches are short (protein: 21 symbols, any small alphabet with little structure) the row and optimal parsers took thousands of 3-5 byte matches that save about 12 bits and cost about 16, and the output of the upper levels came out up to 16% larger than level 1's (the optimal parser prices a match with the statistics of an earlier parse, so once short matches dominate they look cheap and the next parse repeats them). A block of at least 4 KB whose first 64 KB have an entropy of 2.5 bits or more and whose matches net-save less than 25% is parsed once more with the fast parser, and the cheaper of the two, by ideal size, is kept; every other block pays nothing. AIT A: -4.4% to -5.4% at the upper levels and 52-59% fewer decode instructions.
 
 The sequences are entropy-coded:
 
@@ -42,7 +44,7 @@ Since seq v2 the three sequence symbols are **table ANS** (zstd FSE-style) and s
 Before LZ parsing, a block may take one of these special paths:
 - **PRNG regeneration**: output of glibc `random()` is detected and stored as its 2-byte seed (AIT file D: 2MB → 7 bytes).
 - **x86 branch filter** (BCJ): code-like ranges have their CALL/JMP displacements turned into absolute addresses before matching (and back after decoding), where a trial compression says it pays. ooffice -14%, AIT H -4.6%; data that is not x86 is untouched.
-- **Byte-plane transform**: interleaved 16/32-bit data (floats, images) is split into 2 or 4 lanes. Each lane is compressed on its own (seq, pure Huffman or raw) when that beats the normal pass.
+- **Byte-plane transform**: interleaved 16/32-bit data (floats, images) is split into 2 or 4 lanes. Each lane is compressed on its own (seq, pure Huffman or raw) when that beats the normal pass, and from level 2 up a lane may be coded as byte deltas first (v1.6.12-pre: `mr` -5.7%, `x-ray` -2.2%, both decode faster). Lanes are compressed with the single-pass fast parser (the polished one of v1.6.12-pre) and, from level 2 up, also with the row hash, keeping the smaller.
 
 See [[Seq Stream Format]] for the exact byte layout and [[Decoder Internals]] for how it is decoded fast.
 
@@ -58,7 +60,7 @@ The CLI reads 256KB windows and cuts a block when the window's order-0 entropy m
 
 Seq blocks are self-contained: no block refers to bytes of another, and a block's decoder needs nothing but its own payload. The CLI exploits that without touching the format (`-T#`, `programs/lz6mt.h`):
 
-- **Compression (levels 1-15 only).** The classic HC frame codec keeps table contents from the previous block, so which context compresses a block would change its bytes: `--hc` and `-0` stay on one thread. The main thread reads, runs the LZ6S3 segmentation, updates the content checksum in input order, and hands each block to a small ordered worker pool. Each worker owns a frame context and compresses whole blocks (`LZ6F_compressBlockIndependent`); the main thread writes the finished blocks back **in input order**. The output is therefore byte-for-byte what one thread writes, whatever `-T` is.
+- **Compression (seq levels and --fast only).** The classic HC frame codec keeps table contents from the previous block, so which context compresses a block would change its bytes: `--hc` and `-0` stay on one thread. The main thread reads, runs the LZ6S3 segmentation, updates the content checksum in input order, and hands each block to a small ordered worker pool. Each worker owns a frame context and compresses whole blocks (`LZ6F_compressBlockIndependent`); the main thread writes the finished blocks back **in input order**. The output is therefore byte-for-byte what one thread writes, whatever `-T` is.
 - **Decompression.** The main thread splits the frame into blocks (4-byte header word + payload), workers decode them (`LZ6F_decompressBlockIndependent`, stateless), and the blocks are checksummed and written in order. The frame header is still validated by the ordinary frame decoder; frames with linked blocks (which this library no longer writes) fall back to the single-thread path.
 - **Pool.** `2 x threads + 2` slots: blocks finish out of order but leave in order, so a slow early block holds its successors' slots and extra slots keep the workers fed. Workers are started on demand, so a small input does not spin up the whole pool. Slot buffers are sized to the block actually in flight.
 - **Thread safety.** The lazily built code tables of the seq engine are filled by `LZ6_seq_init()`, which the frame context constructors call; after that the library has no mutable global state. Verified with ThreadSanitizer.
