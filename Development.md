@@ -30,8 +30,9 @@ These rules come from `bakeoff/TASK.md` and past mistakes:
 4. **Verify the consequence, not only the fix.** Check what else the change touches. Example: capping FSE precision is a decoder win, but it also changes the encoder's output, so ratio is re-measured on both corpora.
 5. **Portable scalar path.** No SIMD-only code. Compiler builtins go behind `#if defined(__GNUC__)` with a fallback.
 6. **Check the denominator.** Aggregates must use the real file sizes, not sizes rebuilt from a rounded ratio. A 0.00% ratio (lz6 on the PRNG file D) once dropped a whole file from one codec's totals and inflated its AIT lead for weeks. Check that every row of a table sums to the same original size.
-7. **A same-bytes file that decodes a few percent slower in one pass is noise until proven otherwise.** Re-measure it with five interleaved rounds before reporting it: in the v1.6.12-pre check five such files (+2% to +18% cycles, identical instructions) were -0.3% to +0.1% the second time. lzbench's per-file speeds move by up to 6% between passes of the same binary; the exact cycle counts (perf counters, `bakeoff/stdh.c`) are the number to quote.
-8. **Document dead ends.** `COMPETITORS.md` records the refuted hypotheses (order-1 gate, window cap, matched literals) so they are not retried blind.
+7. **On a loaded machine count cycles, not seconds.** Another job at a load of 60 made lzbench's MB/s move by 10-20% between passes of the same binary; the perf-counter cycle counts around the decode loop and the compress call (`bakeoff/stdh.c`) moved by about 1%. Compare old and new interleaved, and rerun a pass whose load average was above 6.
+8. **A same-bytes file that decodes a few percent slower in one pass is noise until proven otherwise.** Re-measure it with five interleaved rounds before reporting it: in the v1.6.12-pre check five such files (+2% to +18% cycles, identical instructions) were -0.3% to +0.1% the second time. lzbench's per-file speeds move by up to 6% between passes of the same binary; the exact cycle counts (perf counters, `bakeoff/stdh.c`) are the number to quote.
+9. **Document dead ends.** `COMPETITORS.md` records the refuted hypotheses (order-1 gate, window cap, matched literals) so they are not retried blind.
 
 ## Format policy
 

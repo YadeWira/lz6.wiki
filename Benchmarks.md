@@ -9,6 +9,27 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-10-22: v1.6.13-pre, levels -2 to -7 retuned
+
+Encoder only: no format change and no decoder change; the fast tier, `-1` and `-8` to `-13` write the same bytes as v1.6.12-pre. One pinned core, the 19 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); sizes are exact, the decode and encode costs are exact user-mode cycle counts (perf counters around the decode loop and the compress call, interleaved rounds, size-weighted), because lzbench's wall-clock speed moved by 10-20% between sessions while other jobs loaded the machine (load average up to 60).
+
+| level | Silesia size | AIT size | decode cycles | encode cycles |
+|---|---:|---:|---:|---:|
+| `-2` | 28.09% -> **27.65%** | 46.32% -> 46.25% | -0.4% | +14% |
+| `-3` | 27.45% -> **27.35%** | 46.21% -> 46.20% | -0.6% | +6% |
+| `-4` | 27.32% -> **27.23%** | 46.20% -> 46.18% | -0.5% | +1% |
+| `-5` | 27.21% -> **26.98%** | 46.13% -> 46.10% | -0.4% | +24% |
+| `-6` | 26.90% -> **26.44%** | 45.86% -> 45.80% | -1.5% | +12% |
+| `-7` | 26.60% -> **26.08%** | 45.66% -> 45.58% | -0.8% | +19% |
+
+**Larger than before** (bytes, all within 0.11%): `-3` sao +733 B; `-4` x-ray +4,901 B (+0.104%), sao +618 B, ait_C +4 B; `-5` sao +3,218 B (+0.063%), mr +240 B, ait_G +1 B. Files that decode more than 3% slower than at the same level before: `-2` sao +5.4%, `-3` sao +4.2%, `-4` ait_H +3.1%, `-7` nci +3.9%. Per file and level: `bakeoff/V1613_VS_V1612.md`.
+
+What moved: the row parser of `-2` and `-4` probes rep1/rep2 (charged 16 bits, otherwise the decode gets 1% slower), `-2` searches 16 candidates (was 8), `-3` 32 (was 24), `-5` follows 16 chain candidates (was 8), the optimal parser's tree of `-6` and `-7` searches 10 (was 8) with sufficient length 48 (was 32).
+
+**Against the LZMA family at levels 2-5** (same machine, one thread, lzbench in memory, Silesia, 2026-10-22): xz -2/-3/-4/-5 26.88/26.38/24.70/23.67% at 12/8.6/5.1/3.7 MB/s; fast-lzma2 and uf-lzma2 -2/-3/-4/-5 26.59/25.46/24.57/24.12% at 17/11/9.3/7.9 MB/s (decode 80-120 MB/s); lzma (SDK) -2/-3/-4/-5 26.93/26.53/26.39/23.41% at 21/20/15/3.4 MB/s; zstd -3/-6/-9/-12 31.21/28.90/27.88/27.33% at 174/78/55/28 MB/s. Against lz6's own curve at the same encode speed (`-4` 27.23% at about 26 MB/s, `-5` 26.98% at about 12, `-6` 26.44% at about 7, `-7` 26.08% at about 5): xz -2 and lzma -2 are level with lz6, lzma -3/-4 and xz -3 are 1-2% smaller, xz -4/-5, fast-lzma2 and uf-lzma2 -3 to -5 are 5-9% smaller, and lz6 decodes about 10 times faster.
+
+**Measured and not adopted:** an optimal parse over the row finder's candidates (a new strategy: Silesia 26.89% at 9.5 MB/s with 16 candidates, 26.61% at 8.7 with 32, 26.35% at 5.4 with the full search; it loses to level `-5` on osdb (+2.9%) and xml (+4.4%) and to the tree of `-6` on mozilla (+2%), and decodes up to 28% slower on some files); other gain weights for the lazy steps (none better); hash lengths 4, 6 and 7 at level `-2` (+1.8%, +0.2%, +1.1%); 64 chain candidates at `-5` (26.70% for +79% instructions); 32 (26.81% for +64% encode cycles instead of +24%).
+
 ## Update 2026-10-19: v1.6.12-pre against v1.6.11-pre, and against the LZMA family
 
 The two sections below use the v1.6.12-pre level numbers (see [[Getting-Started]]); everything further down this page keeps the v1.6.11-pre numbers of its own session.
