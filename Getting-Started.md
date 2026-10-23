@@ -53,13 +53,13 @@ The seq engine (levels 1-13 and `--fast`) and the HC frame codec (`--hc`, levels
 | 6 | optimal, 10 searches, sufficient length 48 | 26.44% | *7.0* |
 | 7 | optimal, 10 searches, sufficient length 48, full | 26.08% | *4.9* |
 | 8 | optimal, 16 searches | 25.55% | *4.4* |
-| 9 | optimal, 32 searches | 25.33% | *3.9* |
-| 10 | optimal, 64 searches | 25.09% | 2.6 |
-| 11 | optimal, 64 + 1 refinement | 25.01% | *1.5* |
-| 12 | optimal, 64 + 2 refinements | 24.99% | *0.99* |
-| 13 | optimal, 64 + 3 refinements | 24.98% | 0.7 |
+| 9 | optimal, 32 searches, sufficient length 64 | 25.19% | *3.4* |
+| 10 | optimal, 48 searches, sufficient length 128 | 25.00% | *2.4* |
+| 11 | optimal, 64 searches, sufficient length 128, 1 refinement | 24.92% | *1.4* |
+| 12 | optimal, 64 searches, sufficient length 128, 2 refinements | 24.90% | *0.89* |
+| 13 | optimal, 64 searches, sufficient length 256, 3 refinements | 24.87% | *0.57* |
 
-\* Silesia sizes: v1.6.13-pre, exact, all 15 rows (12 files, total of the compressed sizes over the total of the originals). Encode speed: lzbench, one thread, full Silesia, one pinned idle core (CPU 44), v1.6.12-pre measured in A/B/B/A with v1.6.11-pre on 2026-10-19 for the rows in plain type. The rows in *italics* were not measured as MB/s on this version: levels 8, 9, 11 and 12 are v1.6.11-pre's figures of 2026-10-09 (an upper bound: the rows measured again were 5-8% slower), and the retuned levels 2 to 7 are the v1.6.12-pre MB/s divided by the exact encode cost measured on v1.6.13-pre (`+14%`, `+6%`, `+1%`, `+24%`, `+12%`, `+19%`; the lzbench speeds of that session were too noisy to use, another job had the machine at a load of 60), so they are approximate.
+\* Silesia sizes: v1.6.14-pre, exact, all 15 rows (12 files, total of the compressed sizes over the total of the originals). Encode speed: lzbench, one thread, full Silesia, one pinned idle core (CPU 44), v1.6.12-pre measured in A/B/B/A with v1.6.11-pre on 2026-10-19 for the rows in plain type. The rows in *italics* are approximate: levels 8 and 9 are v1.6.11-pre's figures of 2026-10-09 (an upper bound: the rows measured again were 5-8% slower), and the levels retuned in v1.6.13-pre (2 to 7) and v1.6.14-pre (9 to 13) are the last measured MB/s divided by the exact encode cost measured on the new version (`+14%`, `+6%`, `+1%`, `+24%`, `+12%`, `+19%` for 2 to 7; `+16%`, `+8%`, `+9%`, `+11%`, `+22%` for 9 to 13; the lzbench speeds of those sessions were too noisy to use, another job had the machine at a load of 60).
 
 The fast tier uses a single-pass fast parser and levels 1-4 the row-hash match finder (see [[Architecture]]). The optimal levels (6-13) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap pre-parse; levels 11-13 then re-parse with refined prices.
 

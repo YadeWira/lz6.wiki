@@ -9,6 +9,20 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-10-23: v1.6.14-pre, levels -9 to -13 retuned
+
+Encoder only: no format change and no decoder change; the fast tier and levels `-1` to `-8` write the same bytes as v1.6.13-pre. One pinned core, the 19 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); sizes are exact, the decode and encode costs are exact user-mode cycle counts (the encode cost on 8 files of Silesia, because the top levels take half an hour per pass of the whole set).
+
+| level | Silesia size | AIT size | decode cycles | encode cycles |
+|---|---:|---:|---:|---:|
+| `-9` | 25.33% -> **25.19%** | 45.51% -> 45.48% | -0.8% | +16% |
+| `-10` | 25.09% -> **25.00%** | 45.48% -> 45.45% | -0.2% | +8% |
+| `-11` | 25.01% -> **24.92%** | 45.40% -> 45.38% | -0.2% | +9% |
+| `-12` | 24.99% -> **24.90%** | 45.37% -> 45.35% | -0.1% | +11% |
+| `-13` | 24.98% -> **24.87%** | 45.36% -> 45.35% | -0.2% | +22% |
+
+What moved: the tree takes matches of 64 (`-9`), 128 (`-10` to `-12`) and 256 bytes (`-13`) as sufficient instead of 48 and 64 (-0.07 points for +10% instructions, the cheapest gain), its 3-byte hash has 12 bits instead of 16 (-0.01 for nothing), `-10` searches 48 candidates instead of 64 (9% fewer instructions for 0.01 points). The refinement passes stay: a pass costs +95% instructions for 0.08 points but the text files (reymont, dickens, webster) keep gaining from them (without them they were 0.4-1% larger). Level `-8` is unchanged (the 12-bit hash made osdb 0.15% larger there); `-13` was retuned with `-12` because the new `-12` would have passed the old `-13`. **Larger than before:** only sao, by 4 to 18 bytes. Files that decode more than 3% slower: x-ray +4.6% at `-11`, +7.6% at `-12`, +3.3% at `-13`. Per file and level: `bakeoff/V1614_VS_V1613.md`. **Measured and not adopted:** pricing the optimal parse from the level `-5` parse (-0.03 points, but dickens +0.12% and reymont +0.25% larger), 5- and 6-byte tree hashes (+0.06 and +0.2 points), more than 48 searches (-0.003 to -0.007 points for +5% to +21%), inserting fewer positions (+0.10 points for -27% instructions), a fourth pass at `-13` (24.86% for +25% encode).
+
 ## Update 2026-10-22: v1.6.13-pre, levels -2 to -7 retuned
 
 Encoder only: no format change and no decoder change; the fast tier, `-1` and `-8` to `-13` write the same bytes as v1.6.12-pre. One pinned core, the 19 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); sizes are exact, the decode and encode costs are exact user-mode cycle counts (perf counters around the decode loop and the compress call, interleaved rounds, size-weighted), because lzbench's wall-clock speed moved by 10-20% between sessions while other jobs loaded the machine (load average up to 60).
