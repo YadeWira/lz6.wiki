@@ -45,21 +45,21 @@ The seq engine (levels 1-13 and `--fast`) and the HC frame codec (`--hc`, levels
 |---:|---|---:|---:|
 | `--fast=2` | single-pass fast, 2-way buckets (2^15 slots), 1 MB window, 2 positions indexed per match end | 32.56% | 133 |
 | `--fast=1` | single-pass fast, 2-way buckets (2^19 slots), 4 MB window, rep1/rep2 probes, 3 indexed per match end | 30.45% | 109 |
-| 1 | row hash, greedy, 8 candidates | 28.77% | 58.9 |
+| 1 | row hash, greedy, 16 candidates, rep1/rep2 probes | 28.33% | *53* |
 | 2 | row hash, lazy, 16 candidates, rep1/rep2 probes | 27.65% | *36* |
 | 3 | row hash, 32-slot rows, lazy 2, 32 candidates | 27.35% | *28* |
 | 4 | row hash, 32-slot rows, lazy 2, 32 candidates, rep1/rep2 probes | 27.23% | *26* |
 | 5 | lowest_price, 16 chain candidates | 26.98% | *12.5* |
 | 6 | optimal, 10 searches, sufficient length 48 | 26.44% | *7.0* |
 | 7 | optimal, 10 searches, sufficient length 48, full | 26.08% | *4.9* |
-| 8 | optimal, 16 searches | 25.55% | *4.4* |
+| 8 | optimal, 16 searches, sufficient length 64 | 25.42% | *3.8* |
 | 9 | optimal, 32 searches, sufficient length 64 | 25.19% | *3.4* |
 | 10 | optimal, 48 searches, sufficient length 128 | 25.00% | *2.4* |
 | 11 | optimal, 64 searches, sufficient length 128, 1 refinement | 24.92% | *1.4* |
 | 12 | optimal, 64 searches, sufficient length 128, 2 refinements | 24.90% | *0.89* |
 | 13 | optimal, 64 searches, sufficient length 256, 3 refinements | 24.87% | *0.57* |
 
-\* Silesia sizes: v1.6.14-pre, exact, all 15 rows (12 files, total of the compressed sizes over the total of the originals). Encode speed: lzbench, one thread, full Silesia, one pinned idle core (CPU 44), v1.6.12-pre measured in A/B/B/A with v1.6.11-pre on 2026-10-19 for the rows in plain type. The rows in *italics* are approximate: levels 8 and 9 are v1.6.11-pre's figures of 2026-10-09 (an upper bound: the rows measured again were 5-8% slower), and the levels retuned in v1.6.13-pre (2 to 7) and v1.6.14-pre (9 to 13) are the last measured MB/s divided by the exact encode cost measured on the new version (`+14%`, `+6%`, `+1%`, `+24%`, `+12%`, `+19%` for 2 to 7; `+16%`, `+8%`, `+9%`, `+11%`, `+22%` for 9 to 13; the lzbench speeds of those sessions were too noisy to use, another job had the machine at a load of 60).
+\* Silesia sizes: v1.6.15-pre, exact, all 15 rows (12 files, total of the compressed sizes over the total of the originals). Encode speed: lzbench, one thread, full Silesia, one pinned idle core (CPU 44), v1.6.12-pre measured in A/B/B/A with v1.6.11-pre on 2026-10-19 for the rows in plain type. The rows in *italics* are approximate: levels 8 and 9 are v1.6.11-pre's figures of 2026-10-09 (an upper bound: the rows measured again were 5-8% slower), and the levels retuned in v1.6.13-pre (2 to 7), v1.6.14-pre (9 to 13) and v1.6.15-pre (1 and 8) are the last measured MB/s divided by the exact encode cost measured on the new version (`+14%`, `+6%`, `+1%`, `+24%`, `+12%`, `+19%` for 2 to 7; `+16%`, `+8%`, `+9%`, `+11%`, `+22%` for 9 to 13; `+12%` and `+17%` for 1 and 8; the lzbench speeds of those sessions were too noisy to use, another job had the machine at a load of 60).
 
 The fast tier uses a single-pass fast parser and levels 1-4 the row-hash match finder (see [[Architecture]]). The optimal levels (6-13) price every choice with the entropy costs the seq coder will actually charge. Those costs come from a cheap pre-parse; levels 11-13 then re-parse with refined prices.
 

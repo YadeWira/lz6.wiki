@@ -9,6 +9,17 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-10-24: v1.6.15-pre, levels -1 and -8 retuned
+
+Encoder only: no format change and no decoder change; the fast tier and levels `-2` to `-7` and `-9` to `-13` write the same bytes as v1.6.14-pre. One pinned core, the 19 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); sizes are exact, the decode and encode costs are exact user-mode cycle counts (the encode cost on 8 files of Silesia).
+
+| level | Silesia size | AIT size | decode cycles | encode cycles |
+|---|---:|---:|---:|---:|
+| `-1` | 28.77% -> **28.33%** | 46.70% -> 46.64% | +0.3% | +12% |
+| `-8` | 25.55% -> **25.42%** | 45.52% -> 45.50% | -0.3% | +17% |
+
+What moved: `-1` (greedy row parser) searches the 16 slots of its row instead of 8 and probes rep0, rep1 and rep2 as `-2` and `-4` do (2.6% fewer decode instructions per byte); `-8` takes 64-byte matches as sufficient instead of 48, and its 3-byte hash has 14 bits instead of 16. Per file at `-1`: nci -6.4%, xml -3.8%, reymont -2.7%, webster -2.0%, samba -1.9%, mozilla -1.6%, dickens -1.6%, ait_B -1.5%; at `-8`: nci -5.8%, xml -1.9%, webster -0.8%. **Larger than before:** only sao at `-1`, by 4.1 KB (+0.08%); none at `-8`. Files that decode more than 3% slower: ait_C +3.4% at `-1`, ooffice +4.8% at `-8`. Per file and level: `bakeoff/V1615_VS_V1614.md`. **Measured and not adopted:** at `-1` a 32-slot row (28.27% for +21% encode cycles; 28.12% with the rep probes for +28%), lazy matching (28.30%, sao +2.6%), 5- and 7-byte hashes (+0.1 and +0.27 points), 2^24 slots (-0.08 points for +60 MB); at `-8` 20 or 24 searches (25.28% and 25.23%, almost `-9`'s 25.19%) and a sufficient length of 96 or 128.
+
 ## Update 2026-10-23: v1.6.14-pre, levels -9 to -13 retuned
 
 Encoder only: no format change and no decoder change; the fast tier and levels `-1` to `-8` write the same bytes as v1.6.13-pre. One pinned core, the 19 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); sizes are exact, the decode and encode costs are exact user-mode cycle counts (the encode cost on 8 files of Silesia, because the top levels take half an hour per pass of the whole set).
