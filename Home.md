@@ -2,7 +2,7 @@
 
 > **Level numbers.** The measurements on this page use the seq level numbers of v1.6.11-pre. v1.6.12-pre renumbered them: the old `-N` is `-(N-2)` now for N >= 3 (old `-3` = `-1`, old `-15` = `-13`) and the old `-2` and `-1` are `--fast=1` and `--fast=2` (a smaller, slower fast tier now: 30.45% and 32.56% on Silesia). See [[Getting-Started]].
 
-**lz6** is an experimental lossless compressor aiming at *maximum compression with fast decompression*. It is the successor of [LZ4](https://github.com/lz4/lz4) and [LZ5 v1.5](https://github.com/inikep/lz5): it started as a fork of LZ5 and grew into its own codec family, with an intentionally incompatible format.
+**lz6** is a lossless compressor aiming at *maximum compression with fast decompression*. It is the successor of [LZ4](https://github.com/lz4/lz4) and [LZ5 v1.5](https://github.com/inikep/lz5): it started as a fork of LZ5 and grew into its own codec family, with an intentionally incompatible format.
 
 Its competitors started as the fast-decoding compressors in the same space (zstd, lizard, misa77). Since 2026-10-18 the main yardstick is the **LZMA family and zpaq** (xz, lzma, fast-lzma2, uf-lzma2, zpaq 7.15, zpaqfranz, with RAR as a closed-source reference): lz6 aims at their ratio with a much faster decode. Both groups:
 
@@ -30,4 +30,4 @@ See [[Benchmarks]] for the measured numbers: the zstd, lizard, misa77 and lz4 ro
 
 ## Status
 
-Experimental: the seq block format changes between `-pre` versions without a compatibility shim (see `NEWS`); v1.6.12-pre extends it (byte-delta plane lanes: every v1.6.11-pre stream still decodes, a stream that uses them needs v1.6.12-pre) and renumbers the levels; v1.6.13-pre, v1.6.14-pre and v1.6.15-pre change only the encoder (levels -2 to -7, -9 to -13, then -1 and -8). The frame HC levels (`--hc`) are stable. Decoders are fuzz-tested (corrupt raw streams and corrupt frames through the full `LZ6F_decompress` path, ASAN + UBSan, exact-size output buffers); Windows binaries (win64 and win32) are VM-tested on Windows 7 SP1 and Windows 10.
+**Stable since v1.7.0.** The compressed formats (the frame format, the plain block format and the seq stream, [[Seq-Stream-Format]]) are frozen: a stream written by v1.6.11-pre or any later version decodes with every later version; streams written before v1.6.11-pre do not. What an encoder writes for the same input is not promised (levels are retuned between versions; 32-bit and 64-bit builds differ for some inputs; every stream decodes everywhere). Decoders are fuzz-tested (libFuzzer harnesses in `bakeoff/fuzz`, the mutation gate `bakeoff/seqgate.sh`, ASAN, UBSan, MSan, TSan); Windows binaries (win64 and win32) are VM-tested on Windows 7 SP1 and Windows 10.

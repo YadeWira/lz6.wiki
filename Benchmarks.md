@@ -9,6 +9,22 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-10-24: v1.7.0, the first stable release
+
+For ordinary inputs the compressed bytes are those of v1.6.15-pre (163 inputs x 11 options identical). Against **v1.6.11-pre**, the first release of the present format: exact user-mode cycles of decoding the stream each version's own encoder writes at the equivalent level (the old `-N` is the new `-(N-2)`), 5 Silesia files, CPU 44, best of 5 interleaved rounds, the whole command line.
+
+| level now | decode cycles | per byte | output size |
+|---|---:|---:|---:|
+| `--fast=2` | -3.2% | 7.95 -> 7.70 | -1.3% |
+| `--fast=1` | -2.8% | 8.06 -> 7.84 | -2.9% |
+| `-1` | -0.9% | 7.69 -> 7.62 | -1.0% |
+| `-3` | -0.5% | 7.70 -> 7.67 | -1.6% |
+| `-5` | -1.1% | 7.73 -> 7.65 | -1.9% |
+| `-8` | -2.7% | 7.78 -> 7.57 | -2.1% |
+| `-13` | -1.1% | 7.63 -> 7.55 | -2.5% |
+
+Single files vary by a few per cent (slowest: `xml` at `-3`, +3.9%; `ooffice` at `-13`, +4.0%). The plain block decoder (`-0`, `--hc`) runs 0.0-0.6% fewer instructions than v1.6.15-pre's, cycles within the noise. Encoding a block with the entropy of random data: ~260 ms -> 0.4 ms.
+
 ## Update 2026-10-24: v1.6.15-pre, levels -1 and -8 retuned
 
 Encoder only: no format change and no decoder change; the fast tier and levels `-2` to `-7` and `-9` to `-13` write the same bytes as v1.6.14-pre. One pinned core, the 19 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); sizes are exact, the decode and encode costs are exact user-mode cycle counts (the encode cost on 8 files of Silesia).

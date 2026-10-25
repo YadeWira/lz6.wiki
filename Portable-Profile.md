@@ -1,6 +1,6 @@
 # Portable Profile
 
-The **HC block format** (`lz6_Block_format.md`) is lz6's portable format: byte-aligned LZ77, no entropy stage, and frozen. It is byte-identical to LZ5 v1.5's block format, except that offsets go up to 2^24 - 1 (16 MB) instead of 2^22. The seq engine (default levels 1-15) is a separate, changing lab format and is **not** part of this profile.
+The **HC block format** (`lz6_Block_format.md`) is lz6's portable format: byte-aligned LZ77, no entropy stage, and frozen. It is byte-identical to LZ5 v1.5's block format, except that offsets go up to 2^24 - 1 (16 MB) instead of 2^22. The seq engine (levels `-1` to `-13` and `--fast`) is a separate format, frozen too since v1.7.0 ([[Seq-Stream-Format]]), and is **not** part of this profile: the portable profile is the raw HC block, which is what a ZPAQL decoder reads. Since v1.7.0 the HC encoder's output does not depend on where the input sits in memory (before, buffers below 2^24 gave a second, equally valid stream for chain and tree levels).
 
 ## Why it exists
 

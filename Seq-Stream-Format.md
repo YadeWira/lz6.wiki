@@ -1,6 +1,27 @@
 # Seq Stream Format
 
-This is the byte layout (seq v2, since v1.6.4-pre; offset codes and table header revised in v1.6.6-pre) of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The format is a **lab format**: it changes between `-pre` versions (the last break was the x86 filter block in v1.6.9-pre).
+This is the byte layout of one block produced by `LZ6_compress_seq`, as read by `LZ6_decompress_seq` (`lib/entropy/lz6seq.c`). All multi-byte integers are little-endian unless marked otherwise. The frame layer that carries these blocks (block codec flag, per-block dispatch, content segmentation) is in [lz6_Frame_format.md](https://github.com/YadeWira/lz6/blob/master/lz6_Frame_format.md); the plain byte-oriented block format is in [lz6_Block_format.md](https://github.com/YadeWira/lz6/blob/master/lz6_Block_format.md).
+
+## Stability
+
+As of **v1.7.0 this format is frozen**: every block that v1.6.11-pre or any later version writes decodes with every later version, and the decoder keeps accepting every layout described below (the x86 filter blocks, the plane blocks with and without delta lanes, the stored and PRNG blocks, all literal modes). Blocks written before v1.6.11-pre (which used wider length-code widths) do not decode; that change, in v1.6.11-pre, was the last one without a compatibility shim. History of the `-pre` series: seq v2 in v1.6.4-pre; offset codes and table header revised in v1.6.6-pre; 4-stream Huffman in v1.6.8-pre; the x86 filter block in v1.6.9-pre; the length-code widths of the present table in v1.6.11-pre; delta lanes in v1.6.12-pre (an extension: every earlier stream is unchanged).
+
+What the encoder writes for the same input is **not** part of the promise: levels are retuned between versions and builds of different pointer widths (32-bit and 64-bit) choose differently; any stream the format allows decodes.
+
+## Limits
+
+A decoder rejects a block that exceeds any of these, and an encoder must stay inside them (`LZ6_compress_seq` rewrites a parse that would not, see NEWS v1.7.0):
+
+| quantity | limit |
+|---|---|
+| literal run of one sequence | `LL_base[35] + 2^24 - 1` = 16,777,471 (the last code is open-ended with 24 extra bits) |
+| match length of one sequence | `ML_base[35] + 2^24 - 1` = 16,777,474 (same) |
+| sequences in a block (`sc`) | 2^24 |
+| match offset | below 2^25 (bucket 24); and not beyond the bytes produced so far |
+| declared output size `isize` | at most the capacity the caller gives, and 2^31 - 1 |
+| minimum match | 3 |
+
+A block of any size up to those limits is valid; the frame layer in practice carries blocks of at most 256 MB (`-B7`).
 
 Notation:
 - `vlq` is a 255-continuation integer: add bytes while the byte equals 255.
@@ -17,7 +38,7 @@ Notation:
 |---|---|---|
 | bit 4 set | x86-filtered block (since v1.6.9-pre) | see *x86 filter blocks* below |
 | bit 3 set | byte-plane block | see *Plane blocks* below |
-| bit 2 set | PRNG regeneration | `[seed:2]`. Output byte `i` = `glibc_random() >> (8 * (flags & 3))` |
+| bit 2 set | PRNG regeneration (tested before bit 0: here bits 0-1 are the byte shift, not the stored flag) | `[seed:2]`. After `srandom(seed)`, byte `i` of the output = `random() >> (8 * (flags & 3))` truncated to a byte, with `random()` glibc's TYPE_3 additive generator (the 310 outputs after seeding discarded). Written by the encoder for a block that matches such an output for a seed 0..65535 at a shift of 0, 8 or 16 bits, and decoded for any shift. |
 | bit 0 set | stored | `isize` raw bytes |
 | otherwise | normal seq block | the sections below, in order |
 
@@ -109,3 +130,5 @@ There is no external dictionary: each block is self-contained.
 | 2 | `[csize:4]` + a Huffman stream (as literal mode 5, without `lit_count`) |
 
 **Delta lanes (v1.6.12-pre, a format extension).** Bit 7 of the lane mode byte flags a lane stored as **byte deltas**: bits 0-6 are the mode above (0, 1 or 2; any other value fails the block), and after the lane is decoded its bytes are summed back up in place: `b[0] = d[0]`, `b[j] = b[j-1] + d[j]` (mod 256), a prefix sum. Every stream that does not use the flag is unchanged and every v1.6.11-pre stream decodes; v1.6.11-pre's decoder rejects a lane mode with bit 7 set, so a stream with delta lanes needs v1.6.12-pre. The encoder tries deltas from level 2 up (v1.6.12-pre numbering), only when the deltas' order-0 entropy is at least 0.3 bit lower than the lane's, and keeps them when the lane comes out 3% smaller (a lane that was compressed already) or 20% smaller (a raw lane, which would turn a memcpy into an LZ decode). Effect: `mr` -5.7% at every level from 2, `x-ray` -2.2% at level 13, smooth 16-bit and 32-bit data (a random walk) -49% and -63%.
+
+*This page mirrors [`lz6_Seq_format.md`](https://github.com/YadeWira/lz6/blob/master/lz6_Seq_format.md) in the repository, which is the reference.*

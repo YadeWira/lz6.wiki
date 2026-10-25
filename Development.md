@@ -36,11 +36,13 @@ These rules come from `bakeoff/TASK.md` and past mistakes:
 
 ## Format policy
 
-The seq block format is a lab format during `-pre` versions:
-- A format break is allowed, but it must be called out in `NEWS` ("BREAKS THE SEQ BLOCK FORMAT"). A format *extension* that keeps every old stream valid (v1.6.12-pre's delta lanes) is called out as "FORMAT EXTENSION" and gated with `XDIFF_EXT=1`.
+Since v1.7.0 the compressed formats are frozen:
+- Every stream that v1.6.11-pre or a later version writes decodes with every later version. A format *extension* that keeps every old stream valid (v1.6.12-pre's delta lanes were one) needs a line in `NEWS` ("FORMAT EXTENSION") and the specification (`lz6_Seq_format.md`) updated in the same commit; a break needs a new major version and a decoder shim for the old streams.
+- The encoder must stay inside the format's limits (`lz6_Seq_format.md`, Limits): the gate's `limits` and `seqbig` stages run it past them on purpose.
 - The seq level numbers are public API: v1.6.12-pre moved them (1-13 plus `--fast`), so a number in a doc or a script names a version.
 - The HC frame codec stays byte-identical.
 - Old LZ6S1 files keep decoding through a decode-only shim, verified against `bakeoff/compat_LZ6S1_C.lz6s1`.
+- What the encoder writes for an input may change between versions, but not with the thread count or the address of the input: `bakeoff/gate/lowaddr.c` and the `-T` identity checks pin that.
 
 ## Windows
 
