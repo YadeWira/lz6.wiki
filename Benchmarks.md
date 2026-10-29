@@ -9,6 +9,41 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-10-29: tables of the v1.7.1 tree (one thread and 16 threads)
+
+**One thread**, lzbench in memory, CPU 44, two passes in opposite order (best of both), 2026-10-28, the 12 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); lz6 is the v1.7.1 tree (the seq levels `-1`..`-13`; the lzbench label is stale). Sizes are exact; the zpaq and RAR rows are in the README (2026-10-19).
+
+
+| codec | Silesia % | enc MB/s | dec MB/s | AIT % | enc MB/s | dec MB/s |
+|---|---:|---:|---:|---:|---:|---:|
+| lz6 -13 | 24.87 | 0.6 | 1121 | 45.35 | 1.6 | 1091 |
+| lz6 -10 | 25.00 | 2.6 | 1127 | 45.45 | 5.6 | 1111 |
+| lz6 -8 | 25.42 | 3.9 | 1112 | 45.50 | 7.1 | 1114 |
+| lz6 -6 | 26.44 | 7.3 | 1063 | 45.80 | 9.0 | 1070 |
+| lz6 -3 | 27.35 | 28.5 | 1138 | 46.20 | 35.2 | 1123 |
+| lz6 -1 | 28.33 | 52.3 | 1094 | 46.64 | 73.9 | 1141 |
+| xz 5.8.3 -9 | 23.02 | 2.7 | 114 | 45.92 | 3.5 | 57 |
+| lzma 26.01 -9 | 23.00 | 2.8 | 86 | 46.00 | 4.5 | 44 |
+| fastlzma2 1.0.1 -10 | 22.97 | 3.9 | 88 | 45.50 | 5.9 | 41 |
+| uf-lzma2 1.1.0 -10 | 22.97 | 3.9 | 123 | 45.50 | 5.9 | 56 |
+| uf-lzma2 1.1.0 -11 | 22.88 | 1.3 | 122 | 44.13 | 2.0 | 56 |
+
+**Multithreaded command line**, `silesia.tar` (211,957,760 bytes), wall time, 1 thread on CPU 0 against 16 threads on CPUs 0-15, best of 3 (one run for the compression at `-8` and `-13`), 2026-10-29. `-B5` rows have 16 MB blocks; the last two rows use the default block size (`-B7`, content-segmented). Raw output of the script `mt.sh`:
+
+```
+start 00:05:27 load 0.63 2.22 7.35 1/3635 653262 LZ6 command line interface 64-bit v1.7.0 by Y.Collet & P.Skibinski (Oct 29 2026)
+--fast=2 -B5 size=72410796 (same) comp 1T=1.836s 16T=0.543s dec 1T=0.309s 16T=0.168s load=0.85 2.21 7.29
+-1 -B5 size=62978622 (same) comp 1T=4.381s 16T=1.287s dec 1T=0.291s 16T=0.156s load=1.54 2.25 7.16
+-3 -B5 size=60261235 (same) comp 1T=6.743s 16T=1.683s dec 1T=0.291s 16T=0.172s load=2.17 2.34 7.01
+-8 -B5 size=56256114 (same) comp 1T=46.834s 16T=9.794s dec 1T=0.316s 16T=0.165s load=2.18 2.21 6.41
+-13 -B5 size=55054696 (same) comp 1T=274.758s 16T=44.899s dec 1T=0.305s 16T=0.159s load=4.87 2.85 4.44
+-1 size=60649670 (same) comp 1T=4.397s 16T=1.781s dec 1T=0.308s 16T=0.195s load=3.63 2.71 4.36
+-3 size=58681628 (same) comp 1T=7.340s 16T=2.984s dec 1T=0.300s 16T=0.188s load=2.78 2.65 4.26
+done 00:20:33 load 2.78 2.65 4.26 2/3628 658361
+```
+
+Note on the default block size: the CLI cuts a file into content segments of at least 4 MB; raising the minimum to 64 MB made single large files up to 38% smaller but `silesia.tar` 4-5% larger (`-1`: 60,649,670 -> 63,978,858 bytes), so the 4 MB minimum stays (v1.7.0 behaviour). A better rule (cut only where the next window shares little with the open segment) is open.
+
 ## Update 2026-10-24: v1.7.0, the first stable release
 
 For ordinary inputs the compressed bytes are those of v1.6.15-pre (163 inputs x 11 options identical). Against **v1.6.11-pre**, the first release of the present format: exact user-mode cycles of decoding the stream each version's own encoder writes at the equivalent level (the old `-N` is the new `-(N-2)`), 5 Silesia files, CPU 44, best of 5 interleaved rounds, the whole command line.
