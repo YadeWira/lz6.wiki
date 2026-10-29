@@ -32,6 +32,12 @@ See [[Benchmarks]] for the measured numbers: the zstd, lizard, misa77 and lz4 ro
 
 **Stable since v1.7.0.** The compressed formats (the frame format, the plain block format and the seq stream, [[Seq-Stream-Format]]) are frozen: a stream written by v1.6.11-pre or any later version decodes with every later version; streams written before v1.6.11-pre do not. What an encoder writes for the same input is not promised (levels are retuned between versions; 32-bit and 64-bit builds differ for some inputs; every stream decodes everywhere). Decoders are fuzz-tested (libFuzzer harnesses in `bakeoff/fuzz`, the mutation gate `bakeoff/seqgate.sh`, ASAN, UBSan, MSan, TSan); Windows binaries (win64 and win32) are VM-tested on Windows 7 SP1 and Windows 10.
 
+## History
+
+lz6 began as a fork of LZ5 v1.5. At one point the AI agent that was developing it was set to compete against **ozip**, another compressor, to see which would win; lz6 won. As a trophy it took parts of ozip's entropy backend and built the **seq engine** (matches found by lz6's own match finder, coded as sequences with FSE/ANS, Huffman and rANS). The engine turned out so strong in ratio that it was hard to make fast, and lz6 was left half abandoned as a curiosity.
+
+It was taken up again to compete with the fast compressors, but that fight went to a separate project, **syc**, which produced the algorithm **sylz** (v2, v3). So lz6 changed course: it stopped chasing the fast compressors and aims at the heavyweights, the LZMA family, zpaq and RAR, with a decoder that is far faster than theirs (see [[Benchmarks]]).
+
 ## License
 
 MIT for lz6's own code, BSD-2 for the library files inherited from LZ4/LZ5, GPL v2 or later for the command line (also inherited). The table and the advice for embedding are in [[Development]]. CI runs on Linux x86-64 and arm64, macOS and under ASAN/UBSan, see the same page.
