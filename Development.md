@@ -74,3 +74,6 @@ The library is permissive (MIT and BSD). The `lz6` command-line program links th
 
 **For projects that embed lz6** (zpaq-std does): take the library files only. `lz6.c`, `lz6hc.c` and their headers are BSD-2: ship `lib/LICENSE` with them. The seq engine (`lib/entropy/`) is MIT: keep its notice. Copy nothing from `programs/`: GPL code would make the binaries GPL.
 
+## How it is tested (v1.7.0)
+
+How it is tested: the safety gate (`bakeoff/seqgate.sh`: ASAN and UBSan on the decoders, the encoder round trips, mutation fuzzing of both decoder variants against the previous release, the 32-bit build), five libFuzzer harnesses (`bakeoff/fuzz`), MemorySanitizer and ThreadSanitizer runs of the command line, 77 command-line checks (`bakeoff/clitest.sh`, including injected read errors), the streams of v1.6.11 to v1.6.15 (decoded three ways), aarch64 and armhf under qemu, i386 with and without SSE2, a round trip of a 39,778-file corpus of format samples, and Windows 7 SP1 and Windows 10 (win64 and win32, real VMs). Known limits: only little-endian hosts are tested; the "incompressible" shortcut of the seq encoder looks at the first 32 KB of a block; a library call has a setup cost of ~15 ms at levels 3 and up (it matters for tiny inputs).
