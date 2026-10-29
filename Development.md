@@ -47,3 +47,30 @@ Since v1.7.0 the compressed formats are frozen:
 ## Windows
 
 `./build_windows.sh` cross-compiles static x64/x86 binaries. Before claiming something works on Windows, verify on real Windows (Windows 7 SP1 x64 and Windows 10 VMs), not only by cross-compiling.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request, on four jobs: Linux x86-64, Linux arm64, macOS arm64 and Linux x86-64 built with ASAN and UBSan. Each builds the command line (`make -C programs lz6`) and runs `.github/test.sh`:
+
+- round trips of generated inputs (text, binary, 16-bit samples, zeros, noise, a repeat that crosses the 64 KB window, one byte, empty) at 12 option sets (`-0`, `--fast=1/2`, `-1`, `-3`, `-5`, `-8`, `-13`, `--hc -9`, `-B3`, `-T4`, `-T0 -B4`), decoded with one and with three threads, plus `-t`;
+- the output at `-T4` equals the output of one thread;
+- `bakeoff/clitest.sh` (77 checks; on Linux with the read-error injection). Its Silesia inputs are replaced by stand-ins made from the repo's sources, so no corpus is needed.
+
+The Linux x86-64 job also runs `bakeoff/installtest.sh` (`make install` into a scratch directory, pkg-config, the four public headers against the shared and the static library). The compressed bytes are **not** compared between jobs: the format is frozen, the encoder's output is not (32-bit and 64-bit builds differ for some inputs). Windows is not in CI: it is tested on real Windows 7 SP1 and Windows 10 VMs (see below). The heavier checks (the mutation gate `bakeoff/seqgate.sh`, the libFuzzer harnesses, the corpus run) are run by hand before a release.
+
+What the macOS job found when it was added (v1.7.0 + 4 commits): worker threads of `-T#` had the platform's default stack, 512 KB on macOS, and the seq encoder needs 512-768 KB, so `-T3` died with a bus error. The workers now reserve 8 MB (`MT_STACK_SIZE` in `programs/lz6mt.h`, pthread and Win32). Reproduce on Linux with `ulimit -s 512`. Also, `clitest.sh` checks the allocated size of a `--sparse` output only on Linux (APFS allocates differently).
+
+## License
+
+lz6 started as a fork of LZ5 v1.5, itself a LZ4 derivative, so the tree has three licenses, by origin:
+
+| Part | License |
+|---|---|
+| lz6's own code: `lib/entropy/` (the seq engine), `programs/lz6mt.h`, `bakeoff/`, `.github/`, the format documents | MIT, Copyright (c) 2026 Yade Bravo (`LICENSE`; the files in `lib/entropy/` and `lz6mt.h` carry `SPDX-License-Identifier: MIT`) |
+| `lib/` derived from LZ4/LZ5: `lz6.c`, `lz6hc.c`, `lz6frame.c`, `xxhash.c` | BSD 2-Clause, Copyright (c) Yann Collet and Przemyslaw Skibinski (`lib/LICENSE`) |
+| `programs/` derived from the LZ4/LZ5 command line: `lz6cli.c`, `lz6io.c`, `bench.c`, `datagen*` | GPL v2 or later (`programs/COPYING`) |
+
+The library is permissive (MIT and BSD). The `lz6` command-line program links the GPL-derived files, so the binary is GPL v2 or later; relicensing it as MIT would need the permission of its authors or a rewrite of the command line.
+
+**For projects that embed lz6** (zpaq-std does): take the library files only. `lz6.c`, `lz6hc.c` and their headers are BSD-2: ship `lib/LICENSE` with them. The seq engine (`lib/entropy/`) is MIT: keep its notice. Copy nothing from `programs/`: GPL code would make the binaries GPL.
+

@@ -32,6 +32,10 @@ See [[Benchmarks]] for the measured numbers: the zstd, lizard, misa77 and lz4 ro
 
 **Stable since v1.7.0.** The compressed formats (the frame format, the plain block format and the seq stream, [[Seq-Stream-Format]]) are frozen: a stream written by v1.6.11-pre or any later version decodes with every later version; streams written before v1.6.11-pre do not. What an encoder writes for the same input is not promised (levels are retuned between versions; 32-bit and 64-bit builds differ for some inputs; every stream decodes everywhere). Decoders are fuzz-tested (libFuzzer harnesses in `bakeoff/fuzz`, the mutation gate `bakeoff/seqgate.sh`, ASAN, UBSan, MSan, TSan); Windows binaries (win64 and win32) are VM-tested on Windows 7 SP1 and Windows 10.
 
+## License
+
+MIT for lz6's own code, BSD-2 for the library files inherited from LZ4/LZ5, GPL v2 or later for the command line (also inherited). The table and the advice for embedding are in [[Development]]. CI runs on Linux x86-64 and arm64, macOS and under ASAN/UBSan, see the same page.
+
 ## Release history (v1.6.11-pre to v1.6.15-pre)
 
 Moved here from the README. Newest first; the full list with measured costs is [NEWS](https://github.com/YadeWira/lz6/blob/master/NEWS), the comparisons are on [[Benchmarks]].
