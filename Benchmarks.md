@@ -9,6 +9,66 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-11-12: tables of the v2.0.0 tree (one thread and 16 threads)
+
+v2.0.0 writes seq format 2 (table epochs) and runs a new level ladder: see [[Home]] and `NEWS`.
+
+**One thread**, lzbench in memory, CPU 44, two passes in opposite order (best of both), 2026-11-12 (lz6 rows; the other rows are those of 2026-10-28, same machine and harness), the 12 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out). The lzbench label of lz6 is stale. The library is compiled as in the release (`lz6seq.c` at -O2).
+
+| codec | Silesia % | enc MB/s | dec MB/s | AIT % | enc MB/s | dec MB/s |
+|---|---:|---:|---:|---:|---:|---:|
+| lz6 -13 | 24.39 | 0.86 | 1039 | 44.94 | 2.0 | 1056 |
+| lz6 -10 | 24.67 | 2.9 | 954 | 45.06 | 6.2 | 1058 |
+| lz6 -8 | 25.02 | 4.1 | 1023 | 45.10 | 7.0 | 1077 |
+| lz6 -6 | 26.37 | 10.6 | 972 | 45.68 | 13.6 | 1048 |
+| lz6 -3 | 27.03 | 34.4 | 1011 | 45.82 | 35.9 | 1074 |
+| lz6 -1 | 27.87 | 53.0 | 966 | 46.24 | 71.9 | 1086 |
+| xz 5.8.3 -9 | 23.02 | 2.7 | 114 | 45.92 | 3.5 | 57 |
+| lzma 26.01 -9 | 23.00 | 2.8 | 86 | 46.00 | 4.5 | 44 |
+| fastlzma2 1.0.1 -10 | 22.97 | 3.9 | 88 | 45.50 | 5.9 | 41 |
+| uf-lzma2 1.1.0 -10 | 22.97 | 3.9 | 123 | 45.50 | 5.9 | 56 |
+| uf-lzma2 1.1.0 -11 | 22.88 | 1.3 | 122 | 44.13 | 2.0 | 56 |
+
+Against v1.7.1 in the same table: `-13` 24.87 -> 24.39% (AIT 45.35 -> 44.94%, now below xz, lzma, fast-lzma2 and uf-lzma2 -10), 0.63 -> 0.86 MB/s encode, 1121 -> 1039 MB/s decode; `-10` 25.00 -> 24.67%; `-8` 25.42 -> 25.02%; `-6` 26.44 -> 26.37% at 7.3 -> 10.6 MB/s; `-3` 27.35 -> 27.03% at 28.5 -> 34.4 MB/s; `-1` 28.33 -> 27.87%, 1094 -> 966 MB/s decode.
+
+**Every level against v1.7.1**, Silesia (12 files), the library in one call per file (no CLI blocks), sizes of the release tree; times on CPU 44, compression one run, decompression best of 5, with the build just before the epoch decisions became integer (same ladder, sizes within 0.01%), and lz6seq.c at -O3 (the release's -O2 adds a few points to the decompression time: 7-13% in the table above):
+
+| level | 1.7.1 | 2.0.0 | size | compression time | decompression time |
+|---|---:|---:|---:|---:|---:|
+| `--fast=2` | 69,014,489 | 67,878,878 | -1.65% | 1.8 -> 1.7 s (-5%) | +5.6% |
+| `--fast=1` | 64,539,555 | 63,930,856 | -0.94% | 2.1 -> 2.1 s (-1%) | +6.8% |
+| `-1` | 60,040,610 | 59,059,749 | -1.63% | 4.2 -> 4.1 s (-3%) | +2.7% |
+| `-2` | 58,610,860 | 58,272,638 | -0.58% | 6.3 -> 5.6 s (-11%) | +4.3% |
+| `-3` | 57,958,573 | 57,289,006 | -1.16% | 9.0 -> 6.6 s (-27%) | +2.8% |
+| `-4` | 57,715,688 | 56,638,469 | -1.87% | 8.7 -> 7.8 s (-10%) | +1.0% |
+| `-5` | 57,181,274 | 56,401,036 | -1.36% | 17.9 -> 9.2 s (-48%) | +1.4% |
+| `-6` | 56,041,455 | 55,880,680 | -0.29% | 29.6 -> 17.1 s (-42%) | -5.3% |
+| `-7` | 55,268,936 | 54,886,515 | -0.69% | 44.1 -> 30.9 s (-30%) | +4.0% |
+| `-8` | 53,871,603 | 53,029,266 | -1.56% | 57.4 -> 53.8 s (-6%) | -1.2% |
+| `-9` | 53,396,623 | 52,771,140 | -1.17% | 64.5 -> 57.8 s (-10%) | +3.3% |
+| `-10` | 52,994,993 | 52,277,518 | -1.35% | 80.6 -> 64.3 s (-20%) | +0.7% |
+| `-11` | 52,820,385 | 51,891,820 | -1.76% | 167.7 -> 82.5 s (-51%) | -1.7% |
+| `-12` | 52,766,087 | 51,737,779 | -1.95% | 255.9 -> 176.8 s (-31%) | +6.9% |
+| `-13` | 52,710,163 | 51,683,107 | -1.95% | 356.0 -> 256.2 s (-28%) | -1.3% |
+
+AIT (7 files), sizes: -0.71% (`--fast=2`), -0.62%, -0.86% (`-1`), -0.10% (`-2`), -0.81%, -0.89%, -0.75%, -0.27% (`-6`), -0.41%, -0.89% (`-8`), -0.86%, -0.86%, -0.75%, -0.86%, -0.90% (`-13`).
+
+**Multithreaded command line**, `silesia.tar` (211,957,760 bytes), wall time, 1 thread on CPU 0 against 16 threads on CPUs 0-15, best of 3 (one run for the compression at `-8` and `-13`), 2026-11-12, the static release binary. `-B5` rows have 16 MB blocks; the last two rows use the default block size. Raw output of `mt.sh`:
+
+```
+start 13:01:22 load 3.82 3.81 3.93 3/4589 373975 LZ6 command line interface 64-bit v2.0.0 by Y.Collet & P.Skibinski (Nov 12 2026)
+--fast=2 -B5 size=69764776 (same) comp 1T=1.838s 16T=0.555s dec 1T=0.348s 16T=0.165s load=3.69 3.79 3.92
+-1 -B5 size=61018959 (same) comp 1T=4.377s 16T=1.336s dec 1T=0.322s 16T=0.158s load=3.76 3.80 3.93
+-3 -B5 size=58458156 (same) comp 1T=6.231s 16T=1.445s dec 1T=0.317s 16T=0.167s load=3.71 3.77 3.91
+-8 -B5 size=54611400 (same) comp 1T=45.731s 16T=9.254s dec 1T=0.333s 16T=0.157s load=3.78 3.76 3.89
+-13 -B5 size=53275008 (same) comp 1T=206.701s 16T=34.321s dec 1T=0.328s 16T=0.155s load=5.62 4.18 3.91
+-1 size=59801819 (same) comp 1T=4.597s 16T=1.669s dec 1T=0.330s 16T=0.199s load=4.67 4.07 3.88
+-3 size=57999248 (same) comp 1T=6.611s 16T=2.230s dec 1T=0.320s 16T=0.179s load=3.66 3.87 3.82
+done 13:13:37 load 3.66 3.87 3.82 4/4564 386709
+```
+
+Against v1.7.1 (the section below): every row 1.2-3.7% smaller (`-13 -B5` 55,054,696 -> 53,275,008); one-thread compression from 25% faster (`-13 -B5` 274.8 -> 206.7 s; `-3` 7.6-10% faster) to level (`--fast=2 -B5`, `-1 -B5`) and 4.5% slower (`-1` with the default block, 4.40 -> 4.60 s: whole-process wall time, best of 3); one-thread decode 5-13% slower in wall time; 16 threads write the same bytes as one.
+
 ## Update 2026-10-29: tables of the v1.7.1 tree (one thread and 16 threads)
 
 **One thread**, lzbench in memory, CPU 44, two passes in opposite order (best of both), 2026-10-28, the 12 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out); lz6 is the v1.7.1 tree (the seq levels `-1`..`-13`; the lzbench label is stale). Sizes are exact; the zpaq and RAR rows are in the README (2026-10-19).
