@@ -11,6 +11,8 @@ Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run o
 
 ## Update 2026-11-12: tables of the v2.0.0 tree (one thread and 16 threads)
 
+**v2.0.1** changes only `-1` (row slots capped at 2^21): lzbench Silesia 27.99% at 54.8 MB/s encode, 960 MB/s decode (the `-1` row below is v2.0.0: 27.87%, 53.0, 966); AIT unchanged. Command line, `silesia.tar`: `-1 -B5` 61,205,966 bytes, 4.01 s one thread, 1.14 s 16 threads; `-1` 59,909,023 bytes, 4.16 s and 1.61 s.
+
 v2.0.0 writes seq format 2 (table epochs) and runs a new level ladder: see [[Home]] and `NEWS`.
 
 **One thread**, lzbench in memory, CPU 44, two passes in opposite order (best of both), 2026-11-12 (lz6 rows; the other rows are those of 2026-10-28, same machine and harness), the 12 files of Silesia and AIT A, B, C, E, F, G, H (AIT D left out). The lzbench label of lz6 is stale. The library is compiled as in the release (`lz6seq.c` at -O2).
