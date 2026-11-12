@@ -67,7 +67,7 @@ start 13:01:22 load 3.82 3.81 3.93 3/4589 373975 LZ6 command line interface 64-b
 done 13:13:37 load 3.66 3.87 3.82 4/4564 386709
 ```
 
-Against v1.7.1 (the section below): every row 1.2-3.7% smaller (`-13 -B5` 55,054,696 -> 53,275,008); one-thread compression from 25% faster (`-13 -B5` 274.8 -> 206.7 s; `-3` 7.6-10% faster) to level (`--fast=2 -B5`, `-1 -B5`) and 4.5% slower (`-1` with the default block, 4.40 -> 4.60 s: whole-process wall time, best of 3); one-thread decode 5-13% slower in wall time; 16 threads write the same bytes as one.
+Against v1.7.1 (the section below): every row 1.2-3.7% smaller (`-13 -B5` 55,054,696 -> 53,275,008); one-thread compression from 25% faster (`-13 -B5` 274.8 -> 206.7 s) to level (`--fast=2 -B5`, `-1`); the `-1` row reads 4.40 -> 4.60 s here, but the two runs are 14 days apart on a shared CPU 0, and interleaved on CPU 44 (both binaries alternated, 3 rounds, best of each) v2.0.0 is 2% faster at `-1` (4.60 -> 4.51 s), 1% at `-1 -B5` and 15% at `-3` (7.69 -> 6.51 s); one-thread decode 5-13% slower in wall time; 16 threads write the same bytes as one.
 
 ## Update 2026-10-29: tables of the v1.7.1 tree (one thread and 16 threads)
 
