@@ -11,7 +11,7 @@ Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run o
 
 ## Update 2026-11-12: tables of the v2.0.0 tree (one thread and 16 threads)
 
-**v2.0.1** changes only `-1` (row slots capped at 2^21): lzbench Silesia 27.99% at 54.8 MB/s encode, 960 MB/s decode (the `-1` row below is v2.0.0: 27.87%, 53.0, 966); AIT unchanged. Command line, `silesia.tar`: `-1 -B5` 61,205,966 bytes, 4.01 s one thread, 1.14 s 16 threads; `-1` 59,909,023 bytes, 4.16 s and 1.61 s.
+**v2.0.1** changes only `-1` (row slots capped at 2^21): lzbench Silesia 27.99% at 54.8 MB/s encode, 960 MB/s decode (the `-1` rows of the two tables below are v2.0.1; v2.0.0 had 27.87% at 53.0 MB/s in lzbench and 59,059,749 bytes, -3% compression time, in the per-level table, whose v2.0.1 time comes from a separate interleaved run against v1.7.1); AIT unchanged. Command line, `silesia.tar`: `-1 -B5` 61,205,966 bytes, 4.01 s one thread, 1.14 s 16 threads; `-1` 59,909,023 bytes, 4.16 s and 1.61 s.
 
 v2.0.0 writes seq format 2 (table epochs) and runs a new level ladder: see [[Home]] and `NEWS`.
 
@@ -24,7 +24,7 @@ v2.0.0 writes seq format 2 (table epochs) and runs a new level ladder: see [[Hom
 | lz6 -8 | 25.02 | 4.1 | 1023 | 45.10 | 7.0 | 1077 |
 | lz6 -6 | 26.37 | 10.6 | 972 | 45.68 | 13.6 | 1048 |
 | lz6 -3 | 27.03 | 34.4 | 1011 | 45.82 | 35.9 | 1074 |
-| lz6 -1 | 27.87 | 53.0 | 966 | 46.24 | 71.9 | 1086 |
+| lz6 -1 (v2.0.1) | 27.99 | 54.8 | 960 | 46.24 | 71.6 | 1086 |
 | xz 5.8.3 -9 | 23.02 | 2.7 | 114 | 45.92 | 3.5 | 57 |
 | lzma 26.01 -9 | 23.00 | 2.8 | 86 | 46.00 | 4.5 | 44 |
 | fastlzma2 1.0.1 -10 | 22.97 | 3.9 | 88 | 45.50 | 5.9 | 41 |
@@ -39,7 +39,7 @@ Against v1.7.1 in the same table: `-13` 24.87 -> 24.39% (AIT 45.35 -> 44.94%, no
 |---|---:|---:|---:|---:|---:|
 | `--fast=2` | 69,014,489 | 67,878,878 | -1.65% | 1.8 -> 1.7 s (-5%) | +5.6% |
 | `--fast=1` | 64,539,555 | 63,930,856 | -0.94% | 2.1 -> 2.1 s (-1%) | +6.8% |
-| `-1` | 60,040,610 | 59,059,749 | -1.63% | 4.2 -> 4.1 s (-3%) | +2.7% |
+| `-1` (v2.0.1) | 60,040,610 | 59,313,066 | -1.21% | 3.80 -> 3.56 s (-6%) | +2.7% |
 | `-2` | 58,610,860 | 58,272,638 | -0.58% | 6.3 -> 5.6 s (-11%) | +4.3% |
 | `-3` | 57,958,573 | 57,289,006 | -1.16% | 9.0 -> 6.6 s (-27%) | +2.8% |
 | `-4` | 57,715,688 | 56,638,469 | -1.87% | 8.7 -> 7.8 s (-10%) | +1.0% |
