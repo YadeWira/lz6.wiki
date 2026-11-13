@@ -9,6 +9,42 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-11-12 (later): tables of the v2.0.2 tree
+
+v2.0.2 fixes encoder choices (no format change): see [[Home]]. Same method as the section below; lz6 rows measured 2026-11-12 on CPU 44, two passes in opposite order.
+
+| codec | Silesia % | enc MB/s | dec MB/s | AIT % | enc MB/s | dec MB/s |
+|---|---:|---:|---:|---:|---:|---:|
+| lz6 -13 | 24.18 | 0.89 | 1045 | 44.90 | 1.9 | 1057 |
+| lz6 -10 | 24.46 | 3.4 | 1048 | 45.02 | 6.6 | 1078 |
+| lz6 -8 | 24.82 | 4.3 | 1033 | 45.06 | 6.8 | 1078 |
+| lz6 -6 | 26.16 | 12.6 | 1053 | 45.65 | 13.9 | 1068 |
+| lz6 -3 | 26.82 | 36.1 | 1031 | 45.78 | 34.0 | 1073 |
+| lz6 -1 | 27.91 | 58.9 | 994 | 46.21 | 67.1 | 1086 |
+| xz 5.8.3 -9 | 23.02 | 2.7 | 114 | 45.92 | 3.5 | 57 |
+| lzma 26.01 -9 | 23.00 | 2.8 | 86 | 46.00 | 4.5 | 44 |
+| fastlzma2 1.0.1 -10 | 22.97 | 3.9 | 88 | 45.50 | 5.9 | 41 |
+| uf-lzma2 1.1.0 -10 | 22.97 | 3.9 | 123 | 45.50 | 5.9 | 56 |
+| uf-lzma2 1.1.0 -11 | 22.88 | 1.3 | 122 | 44.13 | 2.0 | 56 |
+
+**Every level against v2.0.1**, Silesia (12 files, library, one block per file), bytes: `--fast=2` 67,878,878 -> 67,682,356 (-0.29%); `--fast=1` 63,930,856 -> 63,766,009 (-0.26%); `-1` 59,313,066 -> 59,142,005 (-0.29%); `-2` -0.77%; `-3` 57,289,006 -> 56,843,753 (-0.78%); `-4` -0.83%; `-5` -0.83%; `-6` -0.80%; `-7` -0.78%; `-8` 53,029,266 -> 52,603,964 (-0.80%); `-9` -0.81%; `-10` -0.82%; `-11` -0.83%; `-12` -0.83%; `-13` 51,683,107 -> 51,255,146 (-0.83%). The gain is mr (the plane stride: 2.4% at -1, 12% from -2 up) and x-ray (1.5%). AIT: -0.08% at every level. Times (CPU 44, interleaved with v2.0.1, one compression and best of 5 decompressions per file): compression -0.3% to +1.1% per level (+2.8% at -4), decompression -3.7% to +2.7%: no difference beyond the noise of that run.
+
+**Multithreaded command line**, `silesia.tar`, same method as below, the static release binary:
+
+```
+start 19:06:56 load 1.64 1.54 1.97 2/4618 936724 LZ6 command line interface 64-bit v2.0.2 by Y.Collet & P.Skibinski (Nov 12 2026)
+--fast=2 -B5 size=69636484 (same) comp 1T=1.858s 16T=0.564s dec 1T=0.342s 16T=0.163s load=1.74 1.56 1.97
+-1 -B5 size=61103921 (same) comp 1T=4.193s 16T=1.132s dec 1T=0.330s 16T=0.168s load=1.54 1.53 1.95
+-3 -B5 size=58065636 (same) comp 1T=6.083s 16T=1.402s dec 1T=0.321s 16T=0.171s load=2.46 1.73 2.00
+-8 -B5 size=54225715 (same) comp 1T=42.220s 16T=9.280s dec 1T=0.336s 16T=0.174s load=2.27 1.83 2.01
+-13 -B5 size=52887136 (same) comp 1T=200.443s 16T=33.937s dec 1T=0.327s 16T=0.163s load=4.97 2.95 2.37
+-1 size=59702646 (same) comp 1T=4.249s 16T=1.517s dec 1T=0.348s 16T=0.196s load=4.14 2.91 2.37
+-3 size=57523786 (same) comp 1T=6.496s 16T=2.184s dec 1T=0.315s 16T=0.204s load=3.19 2.82 2.37
+done 19:18:39 load 3.19 2.82 2.37 3/4571 948933
+```
+
+**Inputs the fixes were made for** (library, one block; v2.0.1 -> v2.0.2): 8 MiB of silesia.tar starting inside mozilla, -1: 8,388,613 (stored) -> 4,519,344; 12 MB of gzip output followed by 4 MB of osdb, -1: 16,777,221 (stored) -> 13,966,560; 4 MiB of dickens as UTF-16, -9: 2,112,045 -> 1,373,558, -13: -> 1,235,660; mr, -7: 3,036,900 -> 2,676,528; 12 MB of noise followed by 4 MB of 4-bit symbols, -2: 16,777,221 -> 14,737,745.
+
 ## Update 2026-11-12: tables of the v2.0.0 tree (one thread and 16 threads)
 
 **v2.0.1** changes only `-1` (row slots capped at 2^21): lzbench Silesia 27.99% at 54.8 MB/s encode, 960 MB/s decode (the `-1` rows of the two tables below are v2.0.1; v2.0.0 had 27.87% at 53.0 MB/s in lzbench and 59,059,749 bytes, -3% compression time, in the per-level table, whose v2.0.1 time comes from a separate interleaved run against v1.7.1); AIT unchanged. Command line, `silesia.tar`: `-1 -B5` 61,205,966 bytes, 4.01 s one thread, 1.14 s 16 threads; `-1` 59,909,023 bytes, 4.16 s and 1.61 s.
