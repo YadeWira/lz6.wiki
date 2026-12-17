@@ -9,6 +9,89 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-12-17: speeds of v2.2.0
+
+[lzbench](https://github.com/inikep/lzbench) built with the v2.2.0 library (`lz6` is the seq codec, `lz6hc2` is hc v2 in blocks of 16 MiB), one thread pinned to CPU 44, two passes in opposite order, best of both per file, 2026-12-16/17. Each run waited for a quiet machine (at most 4 other busy CPUs, CPU 44 and its sibling idle); a run that found load was repeated (1 of 152). Group speed = total bytes over total time. v2.0.2 was measured again in the same session as the anchor.
+
+**seq levels**
+
+| level | Silesia % | enc MB/s | dec MB/s | AIT % | enc MB/s | dec MB/s |
+|---|---:|---:|---:|---:|---:|---:|
+| `-1` | 27.70 | 53 | 963 | 46.16 | 63 | 1,087 |
+| `-2` | 27.13 | 41 | 957 | 46.13 | 33.4 | 1,099 |
+| `-3` | 26.67 | 33.6 | 993 | 45.75 | 30.8 | 1,079 |
+| `-4` | 26.40 | 25.8 | 1,018 | 45.70 | 29.1 | 1,082 |
+| `-5` | 26.25 | 23.5 | 1,004 | 45.68 | 27.7 | 1,080 |
+| `-6` | 26.01 | 11.7 | 1,015 | 45.61 | 12.2 | 1,107 |
+| `-7` | 25.41 | 6.8 | 957 | 45.22 | 7.8 | 1,069 |
+| `-8` | 24.38 | 4 | 1,026 | 44.89 | 6.3 | 1,103 |
+| `-9` | 24.25 | 3.4 | 1,026 | 44.87 | 6.3 | 1,076 |
+| `-10` | 24.14 | 3.4 | 1,040 | 44.87 | 6.2 | 1,101 |
+| `-11` | 23.96 | 2.6 | 1,026 | 44.85 | 4.9 | 1,071 |
+| `-12` | 23.89 | 1.3 | 1,021 | 44.81 | 3 | 1,090 |
+| `-13` | 23.86 | 1.1 | 1,032 | 44.80 | 2.4 | 1,092 |
+| `-14` | 23.38 | 0.87 | 125 | 43.82 | 1.6 | 99 |
+| `-15` | 22.23 | 0.16 | 116 | 43.30 | 0.20 | 78 |
+
+**hc v2 (`--hc`)**
+
+| level | Silesia % | enc MB/s | dec MB/s | AIT % | enc MB/s | dec MB/s |
+|---|---:|---:|---:|---:|---:|---:|
+| `--hc -1` | 52.26 | 670 | 2,340 | 76.00 | 843 | 2,934 |
+| `--hc -2` | 47.09 | 529 | 2,444 | 71.23 | 672 | 3,151 |
+| `--hc -3` | 44.35 | 402 | 2,216 | 69.44 | 544 | 2,902 |
+| `--hc -4` | 38.04 | 211 | 2,132 | 65.35 | 200 | 2,311 |
+| `--hc -5` | 37.03 | 181 | 2,052 | 64.96 | 172 | 2,392 |
+| `--hc -6` | 35.10 | 109 | 2,055 | 62.46 | 114 | 2,361 |
+| `--hc -7` | 34.52 | 102 | 2,022 | 62.07 | 106 | 2,317 |
+| `--hc -8` | 34.01 | 77.5 | 2,083 | 61.92 | 58.4 | 2,409 |
+| `--hc -9` | 33.60 | 33.2 | 2,058 | 60.85 | 32.8 | 2,276 |
+| `--hc -10` | 32.66 | 24.4 | 2,044 | 60.17 | 26 | 2,302 |
+| `--hc -11` | 32.17 | 18.4 | 2,080 | 59.74 | 21.2 | 2,367 |
+| `--hc -12` | 31.83 | 14.1 | 2,087 | 59.63 | 18.2 | 2,391 |
+| `--hc -13` | 30.51 | 7.9 | 2,181 | 59.22 | 11.3 | 2,342 |
+| `--hc -14` | 29.76 | 5.7 | 2,170 | 58.74 | 7.9 | 2,347 |
+| `--hc -15` | 29.48 | 2.7 | 2,158 | 58.68 | 7 | 2,350 |
+
+**Others, same session**
+
+| codec | Silesia % | enc MB/s | dec MB/s | AIT % | enc MB/s | dec MB/s |
+|---|---:|---:|---:|---:|---:|---:|
+| xz 5.8.3 -9 | 23.02 | 2.6 | 112 | 45.92 | 3.4 | 56 |
+| lzma 26.01 -9 | 23.00 | 2.7 | 86 | 46.00 | 4.4 | 44 |
+| fastlzma2 1.0.1 -10 | 22.97 | 3.9 | 88 | 45.50 | 5.8 | 40 |
+| uf-lzma2 -10 | 22.97 | 3.9 | 120 | 45.50 | 5.7 | 55 |
+| uf-lzma2 -11 | 22.88 | 1.3 | 121 | 44.13 | 1.9 | 54 |
+
+**Against v2.0.2, same session**
+
+| level | | size | enc MB/s | dec MB/s |
+|---|---|---:|---:|---:|
+| `-1` | Silesia | -0.75% | 55.5 -> 53.0 (-4.5%) | 965 -> 963 (-0.2%) |
+| `-1` | AIT | -0.10% | 64.0 -> 63.0 (-1.7%) | 1064 -> 1087 (+2.2%) |
+| `-8` | Silesia | -1.78% | 4.2 -> 4.0 (-6.2%) | 1017 -> 1026 (+0.9%) |
+| `-8` | AIT | -0.37% | 6.5 -> 6.3 (-3.2%) | 1081 -> 1103 (+2.0%) |
+| `-13` | Silesia | -1.35% | 0.88 -> 1.1 (+26.1%) | 1034 -> 1032 (-0.2%) |
+| `-13` | AIT | -0.21% | 1.9 -> 2.4 (+30.3%) | 1059 -> 1092 (+3.1%) |
+
+Levels 1-8 compress 2-6% slower than in v2.0.2 (the price of the smaller output: more repeat-offset candidates and prices that follow the block), `-13` 26-30% faster; decoding is unchanged within the noise. The "compression time 1.046 at most" of the 2026-12-16 section came from 7 files on a loaded machine; this table supersedes it.
+
+**Multithreaded command line**, `silesia.tar` (211,938,580 bytes), the static release binary, 1 thread on CPU 0 against 16 threads on CPUs 0-15, wall time, best of 3 (one run for `-8`, `-13`, `-14` and `--hc -15`); decode best of 3 of the 1-thread file. The 16-thread file is byte-identical to the 1-thread one in every row.
+
+| level | size | 1 thread | 16 threads | speed-up | decode 1T | decode 16T |
+|---|---:|---:|---:|---:|---:|---:|
+| `-1 -B5` | 60,611,031 (28.60%) | 4.54 s | 1.05 s | 4.3x | 0.332 s | 0.155 s |
+| `-3 -B5` | 57,729,625 (27.24%) | 6.54 s | 1.38 s | 4.7x | 0.328 s | 0.154 s |
+| `-8 -B5` | 53,167,080 (25.09%) | 46.31 s | 9.69 s | 4.8x | 0.327 s | 0.147 s |
+| `-13 -B5` | 52,162,653 (24.61%) | 160.47 s | 28.26 s | 5.7x | 0.320 s | 0.154 s |
+| `-14 -B5` | 50,848,517 (23.99%) | 205.02 s | 33.08 s | 6.2x | 1.938 s | 0.351 s |
+| `--fast=2 -B5` | 69,293,254 (32.69%) | 1.99 s | 0.54 s | 3.7x | 0.345 s | 0.152 s |
+| `-1` | 59,209,875 (27.94%) | 4.63 s | 1.47 s | 3.1x | 0.349 s | 0.185 s |
+| `-3` | 57,183,541 (26.98%) | 7.00 s | 2.26 s | 3.1x | 0.344 s | 0.182 s |
+| `--hc -1 -B5` | 110,768,028 (52.26%) | 0.46 s | 0.28 s | 1.6x | 0.198 s | 0.177 s |
+| `--hc -9 -B5` | 71,389,356 (33.68%) | 6.61 s | 1.31 s | 5.0x | 0.203 s | 0.132 s |
+| `--hc -15 -B5` | 62,928,852 (29.69%) | 79.16 s | 11.75 s | 6.7x | 0.206 s | 0.150 s |
+
 ## Update 2026-12-16: sizes of v2.2.0
 
 Library, one block per file. Silesia: 12 files, 211,938,580 bytes. AIT: 7 files (D left out), 11,136,308 bytes.
@@ -33,7 +116,7 @@ Library, one block per file. Silesia: 12 files, 211,938,580 bytes. AIT: 7 files 
 
 Against v2.1.0, Silesia: `-1` -0.75%, `-2` and `-3` -0.55%, `-4` -0.37%, `-5` -0.54%, `-6` -0.57%, `-7` -1.10%, `-8` -1.78%, `-9` -1.83%, `-10` -1.31%, `-11` -1.34%, `-12` -1.33%, `-13` -1.35%. AIT: -0.06% to -0.39%.
 
-**Speed of levels 1-13**, relative to v2.1.0 on 7 files: compression time 0.82 (`-13`) to 1.046 (`-6`), decoding time 0.95 to 1.02, which is within the noise of a loaded machine. The lzbench speeds below were not measured again for v2.2.0.
+**Speed of levels 1-13**, relative to v2.1.0 on 7 files: compression time 0.82 (`-13`) to 1.046 (`-6`), decoding time 0.95 to 1.02, which is within the noise of a loaded machine. Measured again on a quiet machine on 2026-12-17: see the section above.
 
 **Levels 14 and 15.** Compression CPU time on Silesia: 275 s at `-13`, 346 s at `-14`, 1,856 s at `-15` (shared CPUs, load 7-17). They decode around 90 MB/s, 0.99 times the speed of liblzma 5.8 on the same streams.
 
