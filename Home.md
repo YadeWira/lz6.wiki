@@ -20,7 +20,7 @@ See [[Benchmarks]] for the measured numbers: the zstd, lizard, misa77 and lz4 ro
 ## Pages
 
 - [[Getting Started]]: build, CLI, levels
-- [[Architecture]]: the two engines, per-block dispatch (LZ6S2), content segmentation (LZ6S3), transforms
+- [[Architecture]]: the three engines, per-block dispatch (LZ6S2), content segmentation (LZ6S3), transforms
 - [[Seq Stream Format]]: byte-level layout of a seq block
 - [[Decoder Internals]]: how the seq decoder is organised and why
 - [[Portable Profile]]: the frozen byte-aligned HC format, decodable by any zpaq through a ZPAQL post-processor
@@ -30,7 +30,7 @@ See [[Benchmarks]] for the measured numbers: the zstd, lizard, misa77 and lz4 ro
 
 ## Status
 
-**Stable since v1.7.0; current release v2.1.0**; v2.0.0 added seq format 2 (written by 2.x, read by 2.x; v1.x refuses it with a header-version error). The compressed formats (the frame format, the plain block format and the seq stream, [[Seq-Stream-Format]]) are frozen: a stream written by v1.6.11-pre or any later version decodes with every later version; streams written before v1.6.11-pre do not. What an encoder writes for the same input is not promised (levels are retuned between versions; 32-bit and 64-bit builds differ for some inputs; every stream decodes everywhere). Decoders are fuzz-tested (libFuzzer harnesses in `bakeoff/fuzz`, the mutation gate `bakeoff/seqgate.sh`, ASAN, UBSan, MSan, TSan); Windows binaries (win64 and win32) are VM-tested on Windows 7 SP1 and Windows 10.
+**Stable since v1.7.0; current release v2.2.0.** v2.2.0 added hc v2 (`--hc`) and the adaptive blocks of `-14` and `-15`: older versions refuse those files with a header error, and 2.2.0 reads every older file. v2.0.0 added seq format 2 (written by 2.x, read by 2.x; v1.x refuses it with a header-version error). The compressed formats (the frame format, the plain block format, the hc v2 block and the seq stream, [[Seq-Stream-Format]]) are frozen: a stream written by v1.6.11-pre or any later version decodes with every later version; streams written before v1.6.11-pre do not. What an encoder writes for the same input is not promised (levels are retuned between versions; 32-bit and 64-bit builds differ for some inputs; every stream decodes everywhere). Decoders are fuzz-tested (libFuzzer harnesses in `bakeoff/fuzz`, the mutation gate `bakeoff/seqgate.sh`, ASAN, UBSan, MSan, TSan); Windows binaries (win64 and win32) are VM-tested on Windows 7 SP1 and Windows 10.
 
 ## History
 
@@ -42,10 +42,11 @@ It was taken up again to compete with the fast compressors, but that fight went 
 
 MIT for lz6's own code, BSD-2 for the library files inherited from LZ4/LZ5, GPL v2 or later for the command line (also inherited). The table and the advice for embedding are in [[Development]]. CI runs on Linux x86-64 and arm64, macOS and under ASAN/UBSan, see the same page.
 
-## Release history (v1.6.11-pre to v2.1.0)
+## Release history (v1.6.11-pre to v2.2.0)
 
 Moved here from the README. Newest first; the full list with measured costs is [NEWS](https://github.com/YadeWira/lz6/blob/master/NEWS), the comparisons are on [[Benchmarks]].
 
+- v2.2.0 (2026-12-16): **hc v2, levels 14 and 15, smaller levels 1-13.** **`--hc`** writes a new byte-aligned block made for decoding speed ([lz6_HC2_format.md](https://github.com/YadeWira/lz6/blob/master/lz6_HC2_format.md)): against lz5-ex 1.5.6 at the same level it is smaller at every level (0.9-5.5% on Silesia, 0.2-1.8% on AIT), takes no more time to compress, and decodes more than twice as fast as seq `-1` on both totals. The old codec is **`--hc1`**, same bytes as before. **`-14` and `-15`** write adaptive, range-coded blocks: 2.00% and 6.83% smaller than `-13` on Silesia, at LZMA decoding speed (around 90 MB/s). **Levels 1-13** are 0.37-1.83% smaller than v2.1.0 on Silesia (0.06-0.39% on AIT), same format, same decoding speed. Fixed: the seq encoder stored blocks uncompressed, without a message, when memory ran out (the command line caps its threads by memory now, and warns); `LZ6_decompress_safe` accepted offset 0 in a malformed block; the frame decoder never reported the block codec; a double free after a failed allocation. The classic HC decoder is 1.22-1.35 times as fast. No environment variable is read any more. 110 hc v2 test vectors in `bakeoff/hc2vec`. Verified with the gate, CI (Linux x86-64/arm64, macOS, sanitizers) and Windows 7 and 10. Soname still liblz6.so.2.
 - v1.6.15-pre (see [NEWS](https://github.com/YadeWira/lz6/blob/master/NEWS)): **levels `-1` and `-8` are retuned**, the last two (encoder only: no format change and no decoder change; every other level writes the same bytes). Silesia: `-1` 28.77% -> 28.33%, `-8` 25.55% -> 25.42%, with the decode cycles within +-0.3% and the encode 12% and 17% dearer. The [[Benchmarks]] section starts with the comparison.
 - v1.6.14-pre (see [NEWS](https://github.com/YadeWira/lz6/blob/master/NEWS)): **levels `-9` to `-13` are retuned** (encoder only: no format change and no decoder change; the fast tier and `-1` to `-8` write the same bytes). Silesia: `-9` 25.33% -> 25.19%, `-10` 25.09% -> 25.00%, `-11` 25.01% -> 24.92%, `-12` 24.99% -> 24.90%, `-13` 24.98% -> 24.87%, with the decode cycles 0.1-0.8% lower and the encode 8-22% dearer. The [[Benchmarks]] section starts with the comparison.
 - v1.6.13-pre (see [NEWS](https://github.com/YadeWira/lz6/blob/master/NEWS)): **levels `-2` to `-7` are retuned** (encoder only: no format change and no decoder change, every stream decodes with v1.6.12-pre; the fast tier, `-1` and `-8` to `-13` write the same bytes). Silesia: `-2` 28.09% -> 27.65%, `-3` 27.45% -> 27.35%, `-4` 27.32% -> 27.23%, `-5` 27.21% -> 26.98%, `-6` 26.90% -> 26.44%, `-7` 26.60% -> 26.08%, with the decode cycles 0.4-1.5% lower at every one of them and the encode 1-24% dearer. The [[Benchmarks]] section starts with the comparison.

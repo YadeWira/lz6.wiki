@@ -9,6 +9,44 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-12-16: sizes of v2.2.0
+
+Library, one block per file. Silesia: 12 files, 211,938,580 bytes. AIT: 7 files (D left out), 11,136,308 bytes.
+
+| level | Silesia | % | AIT | % |
+|---|---:|---:|---:|---:|
+| `-1` | 58,699,140 | 27.70% | 5,140,435 | 46.16% |
+| `-2` | 57,505,438 | 27.13% | 5,136,800 | 46.13% |
+| `-3` | 56,530,991 | 26.67% | 5,094,728 | 45.75% |
+| `-4` | 55,962,045 | 26.40% | 5,089,684 | 45.70% |
+| `-5` | 55,634,931 | 26.25% | 5,087,543 | 45.68% |
+| `-6` | 55,118,856 | 26.01% | 5,078,732 | 45.61% |
+| `-7` | 53,857,743 | 25.41% | 5,035,995 | 45.22% |
+| `-8` | 51,669,445 | 24.38% | 4,998,793 | 44.89% |
+| `-9` | 51,386,505 | 24.25% | 4,997,065 | 44.87% |
+| `-10` | 51,171,099 | 24.14% | 4,996,349 | 44.87% |
+| `-11` | 50,771,918 | 23.96% | 4,994,436 | 44.85% |
+| `-12` | 50,626,403 | 23.89% | 4,989,638 | 44.81% |
+| `-13` | 50,565,009 | 23.86% | 4,989,291 | 44.80% |
+| `-14` | 49,553,172 | 23.38% | 4,880,439 | 43.82% |
+| `-15` | 47,108,974 | 22.23% | 4,821,470 | 43.30% |
+
+Against v2.1.0, Silesia: `-1` -0.75%, `-2` and `-3` -0.55%, `-4` -0.37%, `-5` -0.54%, `-6` -0.57%, `-7` -1.10%, `-8` -1.78%, `-9` -1.83%, `-10` -1.31%, `-11` -1.34%, `-12` -1.33%, `-13` -1.35%. AIT: -0.06% to -0.39%.
+
+**Speed of levels 1-13**, relative to v2.1.0 on 7 files: compression time 0.82 (`-13`) to 1.046 (`-6`), decoding time 0.95 to 1.02, which is within the noise of a loaded machine. The lzbench speeds below were not measured again for v2.2.0.
+
+**Levels 14 and 15.** Compression CPU time on Silesia: 275 s at `-13`, 346 s at `-14`, 1,856 s at `-15` (shared CPUs, load 7-17). They decode around 90 MB/s, 0.99 times the speed of liblzma 5.8 on the same streams.
+
+**hc v2 (`--hc`) against lz5-ex 1.5.6**, same level, blocks of 16 MiB, in-process, one core of the same Xeon:
+
+| | Silesia | AIT |
+|---|---|---|
+| size | 0.93% (`-3`) to 5.46% (`-8`) smaller | 0.16% (`-14`) to 1.81% (`-2`) smaller |
+| compression cycles | at most 0.94 of lz5-ex's (`-4`) | as low as 0.42 (`-7`), always below 1 |
+| decoding speed, times seq `-1` (lowest level, gcc 14) | 2.34 (`-7`) | 2.19 (`-9`) |
+
+The decoding figures are group totals and come from one pass. Some files are below twice: x-ray and AIT A and G at levels 4-15. On AIT the incompressible files E and F raise the total.
+
 ## Update 2026-11-12 (later): tables of the v2.0.2 tree
 
 v2.0.2 fixes encoder choices (no format change): see [[Home]]. Same method as the section below; lz6 rows measured 2026-11-12 on CPU 44, two passes in opposite order.

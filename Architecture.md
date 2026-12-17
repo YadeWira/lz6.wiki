@@ -1,6 +1,6 @@
 # Architecture
 
-lz6 has two compression engines inside one frame format. The frame lets every block pick its own engine.
+lz6 has three compression engines inside one frame format: the classic HC codec, the seq engine and, since v2.2.0, hc v2. In a seq frame every block picks between seq, light-LZ and raw; an hc v2 frame holds only hc v2 blocks.
 
 ```
              ┌──────────────────────────── .lz6 frame ────────────────────────────┐
@@ -9,16 +9,22 @@ lz6 has two compression engines inside one frame format. The frame lets every bl
                  LZ6S2: codec chosen per block      LZ6S3: blocks cut at content shifts
 ```
 
-## Engine 1: HC frame codec (`--hc`)
+## Engine 1: classic HC codec (`--hc1`, `-0`)
+
+Until v2.1 this was `--hc`.
 
 This is the LZ5-lineage byte-wise LZ77:
-- 22-bit dictionary (LZ4 has 16 bits).
+- Offsets up to 2^24 - 1 (LZ5: 2^22, LZ4: 2^16).
 - `MINMATCH = 3`.
 - Four offset codewords: 1-byte 10-bit, 2-byte 16-bit, 3-byte 24-bit, and a 1-byte "repeat last offset".
 
 It has no entropy stage. Decode runs at ~1 GB/s. Frame magic `0x184D2206` (LZ4 = `...04`, LZ5 = `...05`). Specified in `lz6_Block_format.md` and `lz6_Frame_format.md`.
 
-## Engine 2: seq (levels 1-13 and --fast)
+## Engine 2: seq (levels 1-15 and --fast)
+
+> The level numbers of this section are those of v1.6.12-pre to v1.7.1, when each parser was tuned. v2.0.0 shifted the ladder: most levels run the parser of the level below. The current parameters are in [[Getting-Started]].
+>
+> Levels **14 and 15** (v2.2.0) keep the same match finders but write an **adaptive block**: a raw LZMA1 stream whose dictionary is the block itself. It replaces the entropy stage described below and decodes at LZMA speed.
 
 A match finder and parser produce a list of *sequences* (`literal length`, `match length`, `offset`). Each group of levels uses a different one:
 
@@ -48,6 +54,17 @@ Before LZ parsing, a block may take one of these special paths:
 
 See [[Seq Stream Format]] for the exact byte layout and [[Decoder Internals]] for how it is decoded fast.
 
+## Engine 3: hc v2 (`--hc`, v2.2.0)
+
+A byte-aligned LZ block made for decoding speed, with no entropy stage. Reference: [lz6_HC2_format.md](https://github.com/YadeWira/lz6/blob/master/lz6_HC2_format.md); API: `lib/lz6hc2.h`; sources: `lib/hc2/`.
+
+- **Split streams.** A block (at most 16 MiB) is made of stored and LZ segments. An LZ segment keeps its tokens, its side bytes (offsets and length extensions) and its literals in three streams.
+- **Five kinds of token:** the two last offsets (rep0, rep1) and new offsets of 8, 16 and 24 bits.
+- **Four parsers:** fast greedy (levels 1-3), lazy on two hash tables (4-8), optimal on 4-way buckets plus a long-match table (9-12), and a deeper optimal one (13-15). The optimal parsers also charge what a sequence costs to decode.
+- **Frame mark.** FLG bit 1 and bit 29 of each block header, so older versions refuse the frame instead of misreading it. Blocks are independent and compress on `-T#` threads.
+
+It decodes more than twice as fast as seq `-1` on the totals of Silesia and AIT, not on every file: x-ray and AIT A and G are below that at levels 4-15.
+
 ## LZ6S2: per-block codec dispatch
 
 Every block records its codec (seq / light-LZ / raw escape) in the block header, so a frame can mix them. The encoder falls back to the fast LZ codec when seq gains less than 25%, and to raw for incompressible blocks.
@@ -60,7 +77,7 @@ The CLI reads 256KB windows and cuts a block when the window's order-0 entropy m
 
 Seq blocks are self-contained: no block refers to bytes of another, and a block's decoder needs nothing but its own payload. The CLI exploits that without touching the format (`-T#`, `programs/lz6mt.h`):
 
-- **Compression (seq levels and --fast only).** The classic HC frame codec keeps table contents from the previous block, so which context compresses a block would change its bytes: `--hc` and `-0` stay on one thread. The main thread reads, runs the LZ6S3 segmentation, updates the content checksum in input order, and hands each block to a small ordered worker pool. Each worker owns a frame context and compresses whole blocks (`LZ6F_compressBlockIndependent`); the main thread writes the finished blocks back **in input order**. The output is therefore byte-for-byte what one thread writes, whatever `-T` is.
+- **Compression (seq levels, --fast and, since v2.2.0, --hc).** The classic HC codec keeps table contents from the previous block, so which context compresses a block would change its bytes: `--hc1` and `-0` stay on one thread. The main thread reads, runs the LZ6S3 segmentation, updates the content checksum in input order, and hands each block to a small ordered worker pool. Each worker owns a frame context and compresses whole blocks (`LZ6F_compressBlockIndependent`); the main thread writes the finished blocks back **in input order**. The output is therefore byte-for-byte what one thread writes, whatever `-T` is.
 - **Decompression.** The main thread splits the frame into blocks (4-byte header word + payload), workers decode them (`LZ6F_decompressBlockIndependent`, stateless), and the blocks are checksummed and written in order. The frame header is still validated by the ordinary frame decoder; frames with linked blocks (which this library no longer writes) fall back to the single-thread path.
 - **Pool.** `2 x threads + 2` slots: blocks finish out of order but leave in order, so a slow early block holds its successors' slots and extra slots keep the workers fed. Workers are started on demand, so a small input does not spin up the whole pool. Slot buffers are sized to the block actually in flight.
 - **Thread safety.** The lazily built code tables of the seq engine are filled by `LZ6_seq_init()`, which the frame context constructors call; after that the library has no mutable global state. Verified with ThreadSanitizer.
@@ -73,6 +90,8 @@ What bounds the speed-up: the number of blocks (one block is never split), the b
 |---|---|
 | `lib/lz6.c` | fast LZ block encoder + LZ block decoder |
 | `lib/lz6hc.c` | match finders (hash, row hash, chains, binary tree) and parsers (fast, lazy, price, optimal DP) |
+| `lib/hc2/`, `lib/lz6hc2.h` | hc v2: decoder, parsers, public API |
+| `lib/entropy/lz6rcopt.h` | the range coder of the adaptive blocks (levels 14-15) |
 | `lib/lz6frame.c` | frame layer, per-block dispatch, checksums |
 | `lib/entropy/lz6seq.c` | seq engine: sequence collection, literal modes, transforms, encoder + decoder |
 | `lib/entropy/lz6fse.c` | rANS tables, order-0 and order-1 (context) coders |

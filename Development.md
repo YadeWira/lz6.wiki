@@ -40,7 +40,7 @@ Since v1.7.0 the compressed formats are frozen:
 - Every stream that v1.6.11-pre or a later version writes decodes with every later version. A format *extension* that keeps every old stream valid (v1.6.12-pre's delta lanes were one) needs a line in `NEWS` ("FORMAT EXTENSION") and the specification (`lz6_Seq_format.md`) updated in the same commit; a break needs a new major version and a decoder shim for the old streams.
 - The encoder must stay inside the format's limits (`lz6_Seq_format.md`, Limits): the gate's `limits` and `seqbig` stages run it past them on purpose.
 - The seq level numbers are public API: v1.6.12-pre moved them (1-13 plus `--fast`), so a number in a doc or a script names a version.
-- The HC frame codec stays byte-identical.
+- The classic HC codec (`--hc1`) stays byte-identical. hc v2 (`--hc`) has a frozen format since v2.2.0.
 - Old LZ6S1 files keep decoding through a decode-only shim, verified against `bakeoff/compat_LZ6S1_C.lz6s1`.
 - What the encoder writes for an input may change between versions, but not with the thread count or the address of the input: `bakeoff/gate/lowaddr.c` and the `-T` identity checks pin that.
 
@@ -52,9 +52,9 @@ Since v1.7.0 the compressed formats are frozen:
 
 `.github/workflows/ci.yml` runs on every push and pull request, on four jobs: Linux x86-64, Linux arm64, macOS arm64 and Linux x86-64 built with ASAN and UBSan. Each builds the command line (`make -C programs lz6`) and runs `.github/test.sh`:
 
-- round trips of generated inputs (text, binary, 16-bit samples, zeros, noise, a repeat that crosses the 64 KB window, one byte, empty) at 12 option sets (`-0`, `--fast=1/2`, `-1`, `-3`, `-5`, `-8`, `-13`, `--hc -9`, `-B3`, `-T4`, `-T0 -B4`), decoded with one and with three threads, plus `-t`;
+- round trips of generated inputs (text, binary, 16-bit samples, zeros, noise, a repeat that crosses the 64 KB window, one byte, empty) at 23 option sets (`-0`, `--fast=1/2`, seven seq levels from `-1` to `-15`, `--hc1 -9`, five `--hc` levels, and combinations with `-B` and `-T`), decoded with one and with three threads, plus `-t`;
 - the output at `-T4` equals the output of one thread;
-- `bakeoff/clitest.sh` (77 checks; on Linux with the read-error injection). Its Silesia inputs are replaced by stand-ins made from the repo's sources, so no corpus is needed.
+- `bakeoff/clitest.sh` (100 checks, 93 on macOS; on Linux with the read-error injection). Its Silesia inputs are replaced by stand-ins made from the repo's sources, so no corpus is needed.
 
 The Linux x86-64 job also runs `bakeoff/installtest.sh` (`make install` into a scratch directory, pkg-config, the four public headers against the shared and the static library). The compressed bytes are **not** compared between jobs: the format is frozen, the encoder's output is not (32-bit and 64-bit builds differ for some inputs). Windows is not in CI: it is tested on real Windows 7 SP1 and Windows 10 VMs (see below). The heavier checks (the mutation gate `bakeoff/seqgate.sh`, the libFuzzer harnesses, the corpus run) are run by hand before a release.
 
@@ -103,6 +103,16 @@ A report from zpaq-std (a block stored whole because its first 32 KB were noise)
 - **The review caught regressions in the first version of the fixes**, each against v2.0.1: a step cap of 256 made one corpus file 1.25% larger at -1 (1024 keeps it; non-monotonic: 64 and 512 were fine); "any soft window compresses the block" made gzip output 15-900 times slower for 0.2-0.5%; "fewer than 1 window in 64" stored a block of text followed by repeated noise that v2.0.1 compressed (entropy cannot see repeats); the stride test on entropies alone merged two channels with different distributions; the trial coded its sample at another stride than the block. Rule kept: a block v2.0.1 compressed must never be stored, so the first window decides as before and the rest of the block can only rescue a block.
 - **Measured and left:** odd block lengths get no plane transform (format); the plane transform is all or nothing per block; the CLI segmentation cuts where a later part repeats an earlier one (+37% on text / binary / the same text); `seq_guard` and `bcj_detect` decide from a prefix (4-6% on niche inputs); a trial on 256 KB flatters the normal block by 3-5% at level 9.
 - **Method that paid:** compare against the previous release on a broad file set per level (166 files, 1,432 pairs) with one change reverted at a time; and always time old and new interleaved in one session.
+
+## hc v2 and the v2.2.0 tests (2026-12-16)
+
+- `bakeoff/hc2vec/`: 110 hc v2 blocks for decoder writers (16 assembled by hand, 19 that a decoder must reject, 75 from the encoder). `verify.sh` decodes them with the library and with `jref.c`, a decoder written from the specification alone, and checks that the encoder still writes the same bytes.
+- `bakeoff/hc2/hc2gate.sh`, run by `bakeoff/seqgate.sh`: crafted and mutated blocks against `jref`, frames, threads under TSan, 64-bit and 32-bit under ASAN and UBSan. New libFuzzer targets: `fz_hc2_dec`, `fz_hc2_rt`, `fz_hc2_diff`.
+- `bakeoff/clitest/old/`: frames written by 1.7.1 and 2.1.0 that must still decode.
+- `bakeoff/seqvec/` grew to 92 blocks, with adaptive blocks from lz6 and from liblzma.
+- **Tuning hooks** (environment variables) are compiled only with `-DLZ6_TUNING`.
+- **Before a release, run `bakeoff/installtest.sh` too.** CI runs it and the gate does not, and it fails on any compiler warning in the library.
+- **Test scripts must not assume Linux tools.** macOS has no `taskset`, and the first CI run of v2.2.0 failed there for that reason. The vector scripts take `RUN=` (empty) to run without it.
 
 ## Test vectors and the encoder mask (v2.1.0, 2026-11-13)
 

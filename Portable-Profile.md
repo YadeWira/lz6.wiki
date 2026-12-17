@@ -1,6 +1,6 @@
 # Portable Profile
 
-The **HC block format** (`lz6_Block_format.md`) is lz6's portable format: byte-aligned LZ77, no entropy stage, and frozen. It is byte-identical to LZ5 v1.5's block format, except that offsets go up to 2^24 - 1 (16 MB) instead of 2^22. The seq engine (levels `-1` to `-13` and `--fast`) is a separate format, frozen too since v1.7.0 ([[Seq-Stream-Format]]), and is **not** part of this profile: the portable profile is the raw HC block, which is what a ZPAQL decoder reads. Since v1.7.0 the HC encoder's output does not depend on where the input sits in memory (before, buffers below 2^24 gave a second, equally valid stream for chain and tree levels).
+The **HC block format** (`lz6_Block_format.md`) is lz6's portable format: byte-aligned LZ77, no entropy stage, and frozen. It is byte-identical to LZ5 v1.5's block format, except that offsets go up to 2^24 - 1 (16 MB) instead of 2^22. On the command line this is **`--hc1`** (and `-0`) since v2.2.0; until v2.1 it was `--hc`, which now writes a different format, hc v2. The seq engine (levels `-1` to `-15` and `--fast`) is a separate format, frozen too since v1.7.0 ([[Seq-Stream-Format]]), and is **not** part of this profile: the portable profile is the raw HC block, which is what a ZPAQL decoder reads. Since v1.7.0 the HC encoder's output does not depend on where the input sits in memory (before, buffers below 2^24 gave a second, equally valid stream for chain and tree levels).
 
 ## Why it exists
 
@@ -15,7 +15,7 @@ Vendor **tag `v1.6.4-pre`** or later. Earlier commits have a crash in the fast e
 | encoder | API | CPU | ratio vs lz4 (Silesia file) |
 |---|---|---|---|
 | fast (`-0`) | `LZ6_compress_default`, `LZ6_compress_fast` | 160-335 MB/s | dickens 52.2% vs 63.1%, samba 31.2% vs 35.7%, mozilla 45.0% vs 51.6% |
-| HC 1-15 (`--hc`) | `LZ6_compress_HC` | 2-50 MB/s | better, at more CPU |
+| HC 1-15 (`--hc1`; `--hc` until v2.1) | `LZ6_compress_HC` | 2-50 MB/s | better, at more CPU |
 
 ## Window per block
 
@@ -27,6 +27,10 @@ Vendor **tag `v1.6.4-pre`** or later. Earlier commits have a crash in the fast e
 - Tokens `1_`, `010_` and `011_` carry a 2-bit literal length (cap 3); `00_` carries 3 bits (cap 7). A capped field continues with 255-bytes.
 
 Test vectors (raw blocks, originals, manifest, SHA-256) are kept in `/mnt/IA_LAB/compartido/lz6/` on the lab machine.
+
+## hc v2 is not this profile
+
+v2.2.0's `--hc` (hc v2) is also byte-aligned and has no entropy stage, but it is a separate format with its own decoder ([lz6_HC2_format.md](https://github.com/YadeWira/lz6/blob/master/lz6_HC2_format.md)): split streams, two repeat offsets, stored segments. The portable profile did not change: v2.2.0 writes the same bytes as v2.1.0 (456 cases compared, with `LZ6_compress_HC_window` and `LZ6_compress_fast_window`). The one change in the decoder is that `LZ6_decompress_safe` now rejects offset 0, which no encoder writes.
 
 ## Not in the profile (yet)
 
