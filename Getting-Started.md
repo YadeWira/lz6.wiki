@@ -72,17 +72,17 @@ The fast tier uses a single-pass fast parser and levels 1-5 the row-hash match f
 
 | level | Silesia | AIT (7 files) |
 |---:|---:|---:|
-| 1 | 52.26% | 76.00% |
-| 2 | 47.09% | 71.23% |
-| 3 | 44.35% | 69.44% |
-| 4 | 38.04% | 65.35% |
+| 1 | 52.16% | 76.00% |
+| 2 | 46.99% | 71.22% |
+| 3 | 44.24% | 69.44% |
+| 4 | 38.03% | 65.35% |
 | 6 | 35.10% | 62.46% |
 | 9 | 33.60% | 60.85% |
-| 12 | 31.83% | 59.63% |
+| 12 | 31.35% | 59.44% |
 | 13 | 30.51% | 59.22% |
 | 15 | 29.48% | 58.68% |
 
-Blocks of 16 MiB, v2.2.0. A compression context takes about 40 MiB at levels 1-7, 69-78 MiB at 8-11, 102 MiB at 12 and 174-182 MiB at 13-15, per thread.
+Blocks of 16 MiB, v2.3.0. A compression context takes about 38-41 MiB at levels 1-7, 69-78 MiB at 8-12 and 174-182 MiB at 13-15, per thread.
 
 ## Library API
 

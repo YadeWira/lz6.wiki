@@ -9,6 +9,25 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-12-17: v2.3.0, the `--hc` levels that changed
+
+v2.3.0 changes only the hc v2 encoder (no format change): levels 1-6, 11 and 12 write other bytes, every other mode the same bytes as v2.2.0. Same harness as the next section (lzbench, one thread on CPU 44, two passes in opposite order, best of both, the machine quiet), 2.2.0 measured again in the same session. Ratio in %, speeds in MB/s:
+
+| level | Silesia 2.2.0 | Silesia 2.3.0 | enc 2.2.0 -> 2.3.0 | dec 2.2.0 -> 2.3.0 | AIT 2.2.0 | AIT 2.3.0 | enc | dec |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `--hc -1` | 52.26 | 52.16 | 688 -> 635 | 2,376 -> 2,353 | 76.00 | 76.00 | 842 -> 787 | 2,929 -> 2,930 |
+| `--hc -2` | 47.09 | 46.99 | 518 -> 484 | 2,412 -> 2,418 | 71.23 | 71.22 | 663 -> 620 | 3,161 -> 3,139 |
+| `--hc -3` | 44.35 | 44.24 | 391 -> 392 | 2,174 -> 2,221 | 69.44 | 69.44 | 539 -> 526 | 2,917 -> 2,883 |
+| `--hc -4` | 38.04 | 38.03 | 207 -> 204 | 2,106 -> 2,110 | 65.35 | 65.35 | 198 -> 194 | 2,311 -> 2,304 |
+| `--hc -5` | 37.03 | 37.02 | 184 -> 181 | 2,072 -> 2,070 | 64.96 | 64.96 | 175 -> 167 | 2,394 -> 2,389 |
+| `--hc -6` | 35.10 | 35.10 | 110 -> 109 | 2,059 -> 2,053 | 62.46 | 62.46 | 114 -> 110 | 2,361 -> 2,356 |
+| `--hc -11` | 32.17 | 31.60 | 18.6 -> 16.7 | 2,089 -> 2,134 | 59.74 | 59.58 | 21.1 -> 18.2 | 2,372 -> 2,326 |
+| `--hc -12` | 31.83 | 31.35 | 14.2 -> 13.0 | 2,094 -> 2,131 | 59.63 | 59.44 | 18.0 -> 15.9 | 2,392 -> 2,351 |
+
+- Levels 11-12: a second match table for the longer matches of text (webster and dickens 4.7% and 3.2% smaller). Levels 1-6: repeats that lie megabytes back in a block are found again (a repeat of random data in a 16 MiB block costs at most 30 bytes, up to 12.6 MB in 2.2.0); they do not show on these sets, whose files have few such repeats.
+- On data that does not compress, `--hc -1` and `-2` compress 20-30% slower than 2.2.0 (AIT A: 3,600 -> 2,500-2,900 MB/s).
+- Command line, `--hc -1 -B5` on silesia.tar: 110,562,145 bytes (52.17%), 0.50 s on one thread and 0.28 s on 16 (2.2.0: 0.45 s and 0.26 s in the same session); decoding 0.195 s and 0.153 s, the same as 2.2.0 (10 alternating runs each).
+
 ## Update 2026-12-17: speeds of v2.2.0
 
 [lzbench](https://github.com/inikep/lzbench) built with the v2.2.0 library (`lz6` is the seq codec, `lz6hc2` is hc v2 in blocks of 16 MiB), one thread pinned to CPU 44, two passes in opposite order, best of both per file, 2026-12-16/17. Each run waited for a quiet machine (at most 4 other busy CPUs, CPU 44 and its sibling idle); a run that found load was repeated (1 of 152). Group speed = total bytes over total time. v2.0.2 was measured again in the same session as the anchor.
