@@ -61,8 +61,8 @@ The seq engine (levels 1-15 and `--fast`), hc v2 (`--hc`, levels 1-15) and the c
 | 11 | optimal, 48 searches, sufficient length 128 | 23.96% | 44.85% |
 | 12 | optimal, 64 searches, sufficient length 128, 1 refinement | 23.89% | 44.81% |
 | 13 | optimal, 64 searches, sufficient length 128, 2 refinements | 23.86% | 44.80% |
-| 14 | adaptive block (range coder): optimal, 64 searches, 2 refinements | 23.38% | 43.82% |
-| 15 | adaptive block: optimal, 256 searches, sufficient length 512, 4 refinements, context parameters chosen per block | 22.23% | 43.30% |
+| 14 | adaptive block (range coder): the smaller of its seq coding (optimal, 64 searches, 2 refinements) and an LZMA-style optimal parse (sufficient length 128, 48 cycles, context parameters chosen per block); a normal block stays unless the adaptive one saves 1/32 | 22.55% | 43.48% |
+| 15 | adaptive block: the smallest of the seq coding and an LZMA-style optimal parse (sufficient length 273, context parameters chosen per block) | 22.23% | 43.30% |
 
 Sizes: v2.2.0, the library with one block per file, total of the compressed sizes over the total of the originals (Silesia: 12 files, 211,938,580 bytes; AIT: A, B, C, E, F, G, H, 11,136,308 bytes). Speeds are in [[Benchmarks]]. Levels 1-13 decode at about 1 GB/s; **14 and 15 decode at LZMA speed, around 90 MB/s**, and `-15` takes about 5 times as long as `-14` to compress Silesia.
 
@@ -78,11 +78,11 @@ The fast tier uses a single-pass fast parser and levels 1-5 the row-hash match f
 | 4 | 38.03% | 65.35% |
 | 6 | 35.10% | 62.46% |
 | 9 | 33.60% | 60.85% |
-| 12 | 31.35% | 59.44% |
-| 13 | 30.51% | 59.22% |
+| 12 | 31.25% | 59.44% |
+| 13 | 30.23% | 59.19% |
 | 15 | 29.48% | 58.68% |
 
-Blocks of 16 MiB, v2.3.0. A compression context takes about 38-41 MiB at levels 1-7, 69-78 MiB at 8-12 and 174-182 MiB at 13-15, per thread.
+Blocks of 16 MiB, v2.4.0. A compression context takes about 38-41 MiB at levels 1-7, 69-78 MiB at 8-12 and 174-182 MiB at 13-15, per thread.
 
 ## Library API
 

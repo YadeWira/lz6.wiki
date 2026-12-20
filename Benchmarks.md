@@ -9,6 +9,24 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-12-19: v2.4.0, seq `-14` and `-15`, `--hc -11` to `-14`
+
+v2.4.0 has no format change: seq `-14` and `--hc -11` to `-14` write other bytes, `-15` and every other mode the same bytes as v2.3.0. Same harness (lzbench, one thread on CPU 44, two passes in opposite order, best of both, the machine quiet), 2.3.0 measured again in the same session. Ratio in %, speeds in MB/s:
+
+| level | Silesia 2.3.0 | Silesia 2.4.0 | enc 2.3.0 -> 2.4.0 | dec 2.3.0 -> 2.4.0 | AIT 2.3.0 | AIT 2.4.0 | enc | dec |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `-14` | 23.38 | 22.55 | 0.84 -> 0.71 | 120 -> 120 | 43.82 | 43.48 | 1.63 -> 0.77 | 97 -> 97 |
+| `-15` | 22.23 | 22.23 | 0.14 -> 0.39 | 109 -> 113 | 43.30 | 43.30 | 0.20 -> 0.29 | 78 -> 79 |
+| `--hc -11` | 31.60 | 31.35 | 16.6 -> 14.7 | 2,125 -> 2,102 | 59.58 | 59.51 | 17.9 -> 17.1 | 2,334 -> 2,328 |
+| `--hc -12` | 31.35 | 31.25 | 13.0 -> 12.3 | 2,119 -> 2,107 | 59.44 | 59.44 | 15.8 -> 15.7 | 2,350 -> 2,348 |
+| `--hc -13` | 30.51 | 30.23 | 7.1 -> 7.0 | 2,099 -> 2,146 | 59.22 | 59.19 | 10.3 -> 10.8 | 2,271 -> 2,330 |
+| `--hc -14` | 29.76 | 29.71 | 5.5 -> 5.3 | 2,111 -> 2,127 | 58.74 | 58.74 | 7.8 -> 7.3 | 2,341 -> 2,312 |
+
+- `-14` tries level 15's LZMA-style parse (shorter search) next to its own seq coding and keeps the smaller; against a normal block the adaptive coding must save 1/32, so x-ray and AIT A and E keep normal blocks and decode as fast as before. It is now 2.0% smaller than xz -9 on Silesia (23.02%). The files whose normal block stays are coded three times, hence the slower compression on AIT.
+- `-15` drops work that never changed the result (re-parses of the seq-priced coding, the lc 3 pb 2 parse, the adaptive-priced coding unless the seq coding is within 1/128): same bytes, 2.7 times as fast to compress on Silesia.
+- `--hc -11` to `-14`: longer sufficient lengths (96, 128, 192, 256) and deeper search; repetitive text gains most (nci -11% at `-11`).
+- Command line, `-14 -B5` on silesia.tar: 48,637,156 bytes (22.95%; 2.3.0: 50,848,517, 23.99%), 294.1 s on one thread and 42.2 s on 16 (2.3.0: 217.7 s and 33.4 s); decoding 2.136 s and 0.396 s (2.3.0: 1.997 s and 0.361 s).
+
 ## Update 2026-12-17: v2.3.0, the `--hc` levels that changed
 
 v2.3.0 changes only the hc v2 encoder (no format change): levels 1-6, 11 and 12 write other bytes, every other mode the same bytes as v2.2.0. Same harness as the next section (lzbench, one thread on CPU 44, two passes in opposite order, best of both, the machine quiet), 2.2.0 measured again in the same session. Ratio in %, speeds in MB/s:
