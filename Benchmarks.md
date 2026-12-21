@@ -9,6 +9,19 @@
 
 Full sweep of 2026-10-01, v1.6.9-pre, pinned to one core (a first unpinned run on the shared machine was 10-25% slow for every codec and was discarded); the fastlzma2/uf-lzma2/memlz rows are from the 2026-09-22/23 runs on the same machine (uf-lzma2 1.3/1.4 give the same bytes on this path, per its author). The machine is shared, so treat decode speeds as ±5%.
 
+## Update 2026-12-20: v2.5.0, faster seq `-14` and `-15`
+
+No format change; `-15` writes the same bytes as 2.4.0, `-14` the same except on data that keeps a normal block. Same harness, 2.4.0 measured again in the same session. Ratio in %, speeds in MB/s:
+
+| level | Silesia 2.4.0 | Silesia 2.5.0 | enc 2.4.0 -> 2.5.0 | dec 2.4.0 -> 2.5.0 | AIT 2.4.0 | AIT 2.5.0 | enc | dec |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `-14` | 22.55 | 22.56 | 0.69 -> 1.12 | 117 -> 116 | 43.48 | 43.50 | 0.78 -> 1.22 | 98 -> 94 |
+| `-15` | 22.23 | 22.23 | 0.40 -> 0.52 | 114 -> 110 | 43.30 | 43.30 | 0.29 -> 0.31 | 77 -> 79 |
+
+- Levels 14 and 15 run the LZMA-style parse first and their seq coding only where it may win: data whose byte lanes differ strongly (planes: mr, x-ray, AIT E, F, G) and data the LZMA-style parse leaves above 45% (AIT A, E, F, x-ray). `-14` no longer codes a normal block a second time with 2 passes (x-ray 18 KB larger, decoding at 473 MB/s instead of 545). The match finder and the optimal parse compare 8 bytes at a time.
+- The decode differences of `-15` (same bytes) show the noise of the run: about 4%.
+- Command line, `-14 -B5` on silesia.tar: 48,640,558 bytes (22.95%), 185.0 s on one thread and 26.6 s on 16 (2.4.0: 284.5 s and 41.5 s); decoding 2.012 s and 0.379 s (2.4.0: 1.967 s and 0.378 s).
+
 ## Update 2026-12-19: v2.4.0, seq `-14` and `-15`, `--hc -11` to `-14`
 
 v2.4.0 has no format change: seq `-14` and `--hc -11` to `-14` write other bytes, `-15` and every other mode the same bytes as v2.3.0. Same harness (lzbench, one thread on CPU 44, two passes in opposite order, best of both, the machine quiet), 2.3.0 measured again in the same session. Ratio in %, speeds in MB/s:

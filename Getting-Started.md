@@ -61,7 +61,7 @@ The seq engine (levels 1-15 and `--fast`), hc v2 (`--hc`, levels 1-15) and the c
 | 11 | optimal, 48 searches, sufficient length 128 | 23.96% | 44.85% |
 | 12 | optimal, 64 searches, sufficient length 128, 1 refinement | 23.89% | 44.81% |
 | 13 | optimal, 64 searches, sufficient length 128, 2 refinements | 23.86% | 44.80% |
-| 14 | adaptive block (range coder): the smaller of its seq coding (optimal, 64 searches, 2 refinements) and an LZMA-style optimal parse (sufficient length 128, 48 cycles, context parameters chosen per block); a normal block stays unless the adaptive one saves 1/32 | 22.55% | 43.48% |
+| 14 | adaptive block (range coder): the smaller of its seq coding (optimal, 64 searches, 2 refinements) and an LZMA-style optimal parse (sufficient length 128, 48 cycles, context parameters chosen per block); a normal block stays unless the adaptive one saves 1/32; since 2.5 the seq coding runs only on lane-structured or barely compressible data | 22.56% | 43.50% |
 | 15 | adaptive block: the smallest of the seq coding and an LZMA-style optimal parse (sufficient length 273, context parameters chosen per block) | 22.23% | 43.30% |
 
 Sizes: v2.2.0, the library with one block per file, total of the compressed sizes over the total of the originals (Silesia: 12 files, 211,938,580 bytes; AIT: A, B, C, E, F, G, H, 11,136,308 bytes). Speeds are in [[Benchmarks]]. Levels 1-13 decode at about 1 GB/s; **14 and 15 decode at LZMA speed, around 90 MB/s**, and `-15` takes about 5 times as long as `-14` to compress Silesia.
